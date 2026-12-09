@@ -26,7 +26,7 @@ const Note = mongoose.model('Note', new mongoose.Schema({ patient: { type: mongo
 const DiaryEntry = mongoose.model('DiaryEntry', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   date: { type: String, required: true }, pain: { type: Number, min: 0, max: 10 }, bleeding: { type: String, enum: ['none', 'spotting', 'light', 'medium', 'heavy'] },
   note: { type: String, maxlength: 500 } }, { timestamps: true }));
-DiaryEntry.index({ user: 1, date: 1 }, { unique: true });
+DiaryEntry.schema.index({ user: 1, date: 1 }, { unique: true });
 const save = async (uid, answers) => { const c = clean(answers); return Assessment.create({ user: uid, answers: c, ...predict(c), modelVersion: M.version, prototype: /synthetic/i.test(M.trained_on || '') }); };
 const token = u => jwt.sign({ id: u._id }, SECRET, { expiresIn: '7d' });
 const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, clinic: u.clinic, license: u.license, share: u.share, research: u.research });
