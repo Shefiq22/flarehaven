@@ -1,0 +1,35 @@
+# Render Blueprint — deploys the FlareHaven backend as a Node web service.
+# 1. Push this repo to GitHub/GitLab.
+# 2. In Render: New → Blueprint → pick the repo → it reads this file.
+# 3. Fill in the `sync: false` env vars in the Render dashboard.
+services:
+  - type: web
+    name: flarehaven-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: node index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"   # Render injects PORT automatically; this is just a fallback
+      - key: MONGODB_URI
+        sync: false      # paste your Atlas connection string in the dashboard
+      - key: JWT_SECRET
+        sync: false      # generate: openssl rand -hex 32
+      - key: CLINICIAN_CODE
+        sync: false      # shared clinician sign-up code — change it
+      - key: BASE_URL
+        sync: false      # set after first deploy, e.g. https://flarehaven-api.onrender.com
+      # Optional SMTP for password-reset emails:
+      # - key: SMTP_HOST
+      #   sync: false
+      # - key: SMTP_PORT
+      #   value: "587"
+      # - key: SMTP_USER
+      #   sync: false
+      # - key: SMTP_PASS
+      #   sync: false

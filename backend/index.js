@@ -1,0 +1,169 @@
+require('dotenv').config();
+const express = require('express'), mongoose = require('mongoose'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'),
+  crypto = require('crypto'), path = require('path'), { M, sym, predict, clean } = require('./lib/score');
+const app = express(); app.set('trust proxy', 1);
+app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'" }); next(); });
+const hits = new Map(); // simple in-memory rate limit: 30 auth requests / 15 min / IP
+app.use('/api/auth', (req, res, next) => { const n = (hits.get(req.ip) || []).filter(t => Date.now() - t < 9e5); n.push(Date.now()); hits.set(req.ip, n);
+  n.length > 30 ? res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' }) : next(); });
+app.use(express.json({ limit: '50kb' })); app.use(express.static(path.join(__dirname, 'public')));
+const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me', PROD = process.env.NODE_ENV === 'production';
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const key = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); // clinic identifier
+
+const User = mongoose.model('User', new mongoose.Schema({ name: String, email: { type: String, unique: true, lowercase: true, trim: true },
+  password: String, resetHash: String, resetExp: Date, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
+  phone: String, clinic: String, clinicKey: String, license: String, share: { type: Boolean, default: true }, research: { type: Boolean, default: false },
+  consentAt: Date, fails: { type: Number, default: 0 }, lockUntil: Date }, { timestamps: true }));
+const Assessment = mongoose.model('Assessment', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
+  answers: Object, probability: Number, band: String, drivers: [String], modelVersion: String, prototype: Boolean,
+  dx: { status: String, method: String, stage: String, by: mongoose.Schema.Types.ObjectId, at: Date } }, { timestamps: true }));
+
+const Note = mongoose.model('Note', new mongoose.Schema({ patient: { type: mongoose.Schema.Types.ObjectId, index: true },
+  clinician: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, text: String, status: { type: String, enum: ['reviewed', 'follow-up', 'referred'], default: 'reviewed' } }, { timestamps: true }));
+// Pain / cycle diary: one entry per day per patient, used for monthly tracking (not fed to the model).
+const DiaryEntry = mongoose.model('DiaryEntry', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
+  date: { type: String, required: true }, pain: { type: Number, min: 0, max: 10 }, bleeding: { type: String, enum: ['none', 'spotting', 'light', 'medium', 'heavy'] },
+  note: { type: String, maxlength: 500 } }, { timestamps: true }));
+DiaryEntry.index({ user: 1, date: 1 }, { unique: true });
+const save = async (uid, answers) => { const c = clean(answers); return Assessment.create({ user: uid, answers: c, ...predict(c), modelVersion: M.version, prototype: /synthetic/i.test(M.trained_on || '') }); };
+const token = u => jwt.sign({ id: u._id }, SECRET, { expiresIn: '7d' });
+const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, clinic: u.clinic, license: u.license, share: u.share, research: u.research });
+const w = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error' }); });
+const guard = (req, res, next) => { try { req.uid = jwt.verify((req.headers.authorization || '').slice(7), SECRET).id; next(); } catch { res.status(401).json({ error: 'Please log in again' }); } };
+const bad = (res, m, c = 400) => res.status(c).json({ error: m });
+
+app.post('/api/auth/register', w(async (req, res) => {
+  const { name, email, password, answers, role, clinic, license, code, consent, research } = req.body;
+  if (!name?.trim() || !/^\S+@\S+\.\S+$/.test(email || '')) return bad(res, 'Valid name and email required');
+  if ((password || '').length < 8) return bad(res, 'Password needs at least 8 characters');
+  if (await User.findOne({ email: email.toLowerCase() })) return bad(res, 'Email already registered', 409);
+  const clin = role === 'clinician';
+  if (!key(clinic)) return bad(res, 'Please enter your clinic name or code');
+  if (!clin && consent !== true) return bad(res, 'Consent is required to continue');
+  if (!clin && !(Number(answers?.Age) >= 18)) return bad(res, 'You must be 18 or older to use FlareHaven');
+  if (clin && code !== (process.env.CLINICIAN_CODE || 'FLARE-CLINIC')) return bad(res, 'Invalid clinic access code', 403);
+  const u = await User.create({ name: name.trim(), email, password: await bcrypt.hash(password, 12), role: clin ? 'clinician' : 'patient', clinic, clinicKey: key(clinic), license, research: !!research, consentAt: new Date() });
+  res.json({ token: token(u), user: pub(u), assessment: clin ? undefined : await save(u._id, answers) });
+}));
+app.post('/api/auth/login', w(async (req, res) => {
+  const u = await User.findOne({ email: (req.body.email || '').toLowerCase() });
+  if (u?.lockUntil > Date.now()) return bad(res, 'Account locked for 15 minutes after too many attempts', 429);
+  if (!u || !(await bcrypt.compare(req.body.password || '', u.password))) {
+    if (u) { u.fails = (u.fails || 0) + 1; if (u.fails >= 5) { u.lockUntil = Date.now() + 9e5; u.fails = 0; } await u.save(); }
+    return bad(res, 'Incorrect email or password', 401);
+  }
+  u.fails = 0; u.lockUntil = undefined; await u.save();
+  res.json({ token: token(u), user: pub(u) });
+}));
+app.post('/api/auth/forgot', w(async (req, res) => {
+  const u = await User.findOne({ email: (req.body.email || '').toLowerCase() }), out = {};
+  if (u) {
+    const t = crypto.randomBytes(24).toString('hex'); u.resetHash = sha(t); u.resetExp = Date.now() + 36e5; await u.save();
+    const link = `${process.env.BASE_URL || 'http://localhost:3000'}/?reset=${t}`;
+    if (process.env.SMTP_HOST) await require('nodemailer').createTransport({ host: process.env.SMTP_HOST, port: +process.env.SMTP_PORT || 587,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } }).sendMail({ from: '"FlareHaven" <no-reply@flarehaven.app>', to: u.email,
+      subject: 'Reset your FlareHaven password', text: `Reset your password (valid 1 hour): ${link}` });
+    else { console.log('RESET LINK:', link); if (!PROD) out.devToken = t; }
+  }
+  res.json(out); // same response whether or not the email exists
+}));
+app.post('/api/auth/reset', w(async (req, res) => {
+  const { token: t, password } = req.body;
+  if ((password || '').length < 8) return bad(res, 'Password needs at least 8 characters');
+  const u = await User.findOne({ resetHash: sha(t || ''), resetExp: { $gt: Date.now() } });
+  if (!u) return bad(res, 'Reset link is invalid or expired');
+  u.password = await bcrypt.hash(password, 12); u.resetHash = u.resetExp = undefined; await u.save(); res.json({ ok: true });
+}));
+app.get('/api/me', guard, w(async (req, res) => {
+  const u = await User.findById(req.uid); if (!u) return bad(res, 'Not found', 401);
+  const patient = u.role === 'patient';
+  res.json({ user: pub(u), assessments: patient ? await Assessment.find({ user: u._id }).sort('-createdAt').limit(20) : [],
+    notes: patient ? await Note.find({ patient: u._id }).sort('-createdAt').limit(5).populate('clinician', 'name') : [] });
+}));
+app.post('/api/profile', guard, w(async (req, res) => {
+  const u = await User.findById(req.uid), b = req.body;
+  if (!b.name?.trim()) return bad(res, 'Name is required');
+  u.name = b.name.trim(); u.phone = (b.phone || '').slice(0, 30);
+  u.clinic = (b.clinic || '').slice(0, 100); u.clinicKey = key(u.clinic);
+  if (u.role === 'clinician') u.license = (b.license || '').slice(0, 50); else { u.share = !!b.share; u.research = !!b.research; }
+  await u.save(); res.json({ user: pub(u) });
+}));
+// ---- clinician area
+const clin = [guard, (req, res, next) => User.findById(req.uid).then(u => u?.role === 'clinician' ? (req.u = u, next()) : bad(res, 'Clinicians only', 403)).catch(() => bad(res, 'Error', 500))];
+app.get('/api/clinician/overview', clin, w(async (req, res) => {
+  const us = await User.find({ role: 'patient', share: true, clinicKey: req.u.clinicKey }).select('name email phone');
+  const as = await Assessment.aggregate([{ $match: { user: { $in: us.map(u => u._id) } } }, { $sort: { createdAt: -1 } }, { $group: { _id: '$user', a: { $first: '$$ROOT' }, n: { $sum: 1 } } }]);
+  const m = Object.fromEntries(as.map(x => [String(x._id), x]));
+  const patients = us.map(u => { const x = m[String(u._id)]; return { id: u._id, name: u.name, email: u.email, phone: u.phone, checkins: x?.n || 0, band: x?.a.band, probability: x?.a.probability, date: x?.a.createdAt, dx: x?.a.dx?.status }; })
+    .sort((p, q) => (q.probability || 0) - (p.probability || 0));
+  const c = b => patients.filter(p => p.band === b).length;
+  res.json({ stats: { total: patients.length, high: c('high'), moderate: c('moderate'), low: c('low'),
+    labelled: patients.filter(p => ['confirmed', 'ruled_out'].includes(p.dx)).length, awaiting: patients.filter(p => p.band && p.band !== 'low' && !p.dx).length,
+    model: { version: M.version, auroc: M.auroc, source: M.trained_on } }, patients });
+}));
+app.get('/api/clinician/patients/:id', clin, w(async (req, res) => {
+  const p = await User.findOne({ _id: req.params.id, role: 'patient', share: true, clinicKey: req.u.clinicKey }).select('name email phone createdAt');
+  if (!p) return bad(res, 'Patient not found', 404);
+  const assessments = await Assessment.find({ user: p._id }).sort('-createdAt').limit(20);
+  res.json({ patient: p, assessments, symptoms: assessments[0] ? sym(assessments[0].answers) : [],
+    notes: await Note.find({ patient: p._id }).sort('-createdAt').populate('clinician', 'name') });
+}));
+app.post('/api/clinician/patients/:id/notes', clin, w(async (req, res) => {
+  if (!(req.body.text || '').trim()) return bad(res, 'Note is empty');
+  res.json({ note: await Note.create({ patient: req.params.id, clinician: req.uid, text: req.body.text.slice(0, 1000), status: req.body.status }) });
+}));
+app.post('/api/assessments', guard, w(async (req, res) => res.json({ assessment: await save(req.uid, req.body.answers) })));
+// ---- pain / cycle diary (patient-owned, one entry per day)
+const diaryClean = b => {
+  const o = {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return null;
+  o.date = b.date;
+  if (b.pain !== undefined && b.pain !== null && b.pain !== '') { const p = Number(b.pain); if (!Number.isFinite(p) || p < 0 || p > 10) return null; o.pain = p; }
+  if (b.bleeding !== undefined && b.bleeding !== '') { if (!['none', 'spotting', 'light', 'medium', 'heavy'].includes(b.bleeding)) return null; o.bleeding = b.bleeding; }
+  if (b.note) o.note = String(b.note).slice(0, 500);
+  return o;
+};
+app.get('/api/diary', guard, w(async (req, res) => {
+  const days = Math.min(Math.max(+req.query.days || 120, 1), 365);
+  const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  res.json({ entries: await DiaryEntry.find({ user: req.uid, date: { $gte: since } }).sort('-date').limit(days) });
+}));
+app.post('/api/diary', guard, w(async (req, res) => {
+  const o = diaryClean(req.body); if (!o) return bad(res, 'Invalid diary entry');
+  const e = await DiaryEntry.findOneAndUpdate({ user: req.uid, date: o.date }, o, { upsert: true, new: true, setDefaultsOnInsert: true });
+  res.json({ entry: e });
+}));
+app.delete('/api/diary/:id', guard, w(async (req, res) => {
+  await DiaryEntry.deleteOne({ _id: req.params.id, user: req.uid }); res.json({ ok: true });
+}));
+app.post('/api/clinician/patients/:id/diagnosis', clin, w(async (req, res) => {
+  const p = await User.findOne({ _id: req.params.id, role: 'patient', clinicKey: req.u.clinicKey }); if (!p) return bad(res, 'Patient not found', 404);
+  const { status, method, stage } = req.body; if (!['confirmed', 'ruled_out', 'pending'].includes(status)) return bad(res, 'Invalid outcome');
+  const a = await Assessment.findOne({ user: p._id }).sort('-createdAt'); if (!a) return bad(res, 'No check-in to label');
+  a.dx = { status, method: (method || '').slice(0, 40), stage: (stage || '').slice(0, 20), by: req.uid, at: new Date() }; await a.save(); res.json({ dx: a.dx });
+}));
+// Anonymised, consented, clinician-labelled data for retraining (no names, emails or IDs)
+app.get('/api/clinician/export.csv', clin, w(async (req, res) => {
+  const us = await User.find({ role: 'patient', research: true, clinicKey: req.u.clinicKey }).select('_id');
+  const as = await Assessment.find({ user: { $in: us.map(u => u._id) }, 'dx.status': { $in: ['confirmed', 'ruled_out'] } });
+  const rows = as.map(a => [...M.features.map(f => a.answers?.[f] ?? ''), a.dx.status === 'confirmed' ? 1 : 0].join(','));
+  res.set({ 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename=flarehaven_labelled.csv' }).send([[...M.features, 'Diagnosis'].join(','), ...rows].join('\n'));
+}));
+app.get('/api/model', (_, res) => res.json(M));
+app.post('/api/auth/change', guard, w(async (req, res) => {
+  const u = await User.findById(req.uid), { current, password } = req.body;
+  if (!(await bcrypt.compare(current || '', u.password))) return bad(res, 'Current password is incorrect', 401);
+  if ((password || '').length < 8) return bad(res, 'New password needs at least 8 characters');
+  u.password = await bcrypt.hash(password, 12); await u.save(); res.json({ ok: true });
+}));
+app.delete('/api/account', guard, w(async (req, res) => {
+  const u = await User.findById(req.uid); if (!(await bcrypt.compare(req.body.password || '', u.password))) return bad(res, 'Password is incorrect', 401);
+  await Promise.all([Assessment.deleteMany({ user: u._id }), Note.deleteMany({ patient: u._id }), DiaryEntry.deleteMany({ user: u._id }), u.deleteOne()]); res.json({ ok: true });
+}));
+app.get('/api/health', (_, res) => res.json({ ok: true, model: { auroc: M.auroc, note: M.note } }));
+
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/flarehaven')
+  .then(() => app.listen(process.env.PORT || 3000, () => console.log('FlareHaven running on port', process.env.PORT || 3000)))
+  .catch(e => { console.error('MongoDB connection failed:', e.message); process.exit(1); });

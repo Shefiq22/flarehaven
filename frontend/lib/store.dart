@@ -1,0 +1,303 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n.dart';
+
+/// Navigation screens — mirrors the web app's `show(...)` state machine.
+enum Screen {
+  splash, onboarding, login, forgot, reset, choose, clinReg,
+  quiz, result, patientHome, clinicianHome, patients, patientDetail,
+  profile, diary, learn, clinics, language,
+}
+
+/// In-memory representation of the exported ML model (server/model.json).
+class ModelInfo {
+  ModelInfo();
+  List<String> features = [];
+  List<double> medians = [], mean = [], std = [], coef = [];
+  Map<String, String> labels = {};
+  double intercept = 0, thrSens90 = 0, thrBalanced = 0;
+  String? version, trainedOn, note;
+  double? auroc;
+
+  factory ModelInfo.fromJson(Map<String, dynamic> j) {
+    final m = ModelInfo();
+    m.features = List<String>.from(j['features'] ?? []);
+    List<double> nums(String k) => (j[k] as List? ?? []).map((e) => (e as num).toDouble()).toList();
+    m.medians = nums('medians');
+    m.mean = nums('mean');
+    m.std = nums('std');
+    m.coef = nums('coef');
+    m.intercept = (j['intercept'] as num?)?.toDouble() ?? 0;
+    m.thrSens90 = (j['thr_sens90'] as num?)?.toDouble() ?? 0;
+    m.thrBalanced = (j['thr_balanced'] as num?)?.toDouble() ?? 0;
+    m.version = j['version']?.toString();
+    m.trainedOn = j['trained_on']?.toString();
+    m.note = j['note']?.toString();
+    m.auroc = (j['auroc'] as num?)?.toDouble();
+    (j['labels'] as Map?)?.forEach((k, v) => m.labels['$k'] = '$v');
+    return m;
+  }
+
+  bool get isPrototype => RegExp(r'synthetic', caseSensitive: false).hasMatch(trainedOn ?? '');
+
+  /// Same scoring as backend/lib/score.js — used for offline results.
+  Map<String, dynamic> localScore(Map<String, dynamic> answers) {
+    var z = intercept;
+    final parts = <List<dynamic>>[];
+    for (var i = 0; i < features.length; i++) {
+      final f = features[i];
+      var v = double.tryParse('${answers[f]}');
+      if (v == null || !v.isFinite) v = i < medians.length ? medians[i] : 0;
+      final sd = i < std.length && std[i] != 0 ? std[i] : 1;
+      final c = (i < coef.length ? coef[i] : 0) * (v - (i < mean.length ? mean[i] : 0)) / sd;
+      z += c;
+      parts.add([f, c]);
+    }
+    final p = 1 / (1 + math.exp(-z.clamp(-40, 40)));
+    final band = p >= thrBalanced ? 'high' : p >= thrSens90 ? 'moderate' : 'low';
+    parts.sort((a, b) => (b[1] as double).compareTo(a[1] as double));
+    final drivers = parts.where((x) => (x[1] as double) > 0.15).take(4).map((x) => labels[x[0]] ?? x[0]).toList();
+    return {
+      'probability': p, 'band': band, 'drivers': drivers,
+      'createdAt': DateTime.now().toIso8601String(),
+      'modelVersion': version, 'prototype': isPrototype, 'offline': true,
+    };
+  }
+
+}
+
+class Store extends ChangeNotifier {
+  static const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:3000');
+
+  String token = '';
+  Map<String, dynamic>? user;
+  ModelInfo? model;
+  Screen screen = Screen.splash;
+  int quizStep = 0, dir = 1;
+  Map<String, dynamic> answers = {};
+  Map<String, dynamic>? result;
+  String? detailId;
+  String lang = 'en';
+  bool reminderOn = false;
+
+  SharedPreferences? _prefs;
+  List<Map<String, dynamic>> _queue = [];
+
+  Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    token = _prefs!.getString('fh_t') ?? '';
+    lang = _prefs!.getString('fh_lang') ?? 'en';
+    S.loc = lang;
+    reminderOn = _prefs!.getBool('fh_remind') ?? false;
+    _queue = (_prefs!.getString('fh_q') ?? '[]').let((s) =>
+        (jsonDecode(s) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    try {
+      final r = await http.get(Uri.parse('$apiUrl/api/model')).timeout(const Duration(seconds: 8));
+      if (r.statusCode == 200) model = ModelInfo.fromJson(jsonDecode(r.body));
+    } catch (_) {}
+  }
+
+  void go(Screen s, {int d = 1}) {
+    dir = d;
+    screen = s;
+    notifyListeners();
+  }
+
+  // ---------- HTTP ----------
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+  Future<Map<String, dynamic>> api(String path,
+      [Map<String, dynamic>? body, String? method]) async {
+    final uri = Uri.parse('$apiUrl/api$path');
+    http.Response r;
+    try {
+      if (method == 'DELETE') {
+        r = await http.delete(uri, headers: _headers).timeout(const Duration(seconds: 15));
+      } else if (body != null) {
+        r = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
+      } else {
+        r = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
+      }
+    } catch (e) {
+      throw ApiOffline(e.toString());
+    }
+    Map<String, dynamic> d;
+    try {
+      d = jsonDecode(r.body) as Map<String, dynamic>;
+    } catch (_) {
+      d = {};
+    }
+    if (r.statusCode >= 400) throw ApiError(d['error']?.toString() ?? S.t('somethingWrong'), r.statusCode);
+    return d;
+  }
+
+  // ---------- auth ----------
+  Future<void> login(String email, String password) async {
+    final r = await api('/auth/login', {'email': email, 'password': password});
+    _setSession(r);
+    await _syncQueue();
+    _routeHome();
+  }
+
+  Future<void> register(Map<String, dynamic> body) async {
+    final r = await api('/auth/register', body);
+    _setSession(r);
+    _routeHome();
+  }
+
+  void _setSession(Map<String, dynamic> r) {
+    token = r['token'] ?? '';
+    user = Map<String, dynamic>.from(r['user'] ?? {});
+    _prefs?.setString('fh_t', token);
+    if (r['assessment'] != null) result = Map<String, dynamic>.from(r['assessment'] as Map);
+  }
+
+  void _routeHome() {
+    if (user?['role'] == 'clinician') {
+      go(Screen.clinicianHome);
+    } else {
+      go(Screen.patientHome);
+      _syncQueue();
+    }
+  }
+
+  Future<void> restore() async {
+    if (token.isEmpty) return;
+    try {
+      final r = await api('/me');
+      user = Map<String, dynamic>.from(r['user'] ?? {});
+      _routeHome();
+    } catch (_) {
+      logout();
+    }
+  }
+
+  void logout() {
+    token = '';
+    user = null;
+    _prefs?.remove('fh_t');
+    go(Screen.login, d: -1);
+  }
+
+  // ---------- assessments / offline queue ----------
+  Future<void> submitCheckin(Map<String, dynamic> body) async {
+    try {
+      final r = await api('/assessments', {'answers': body});
+      result = Map<String, dynamic>.from(r['assessment'] ?? {});
+    } on ApiOffline {
+      if (model != null) {
+        _queue.add(Map<String, dynamic>.from(body));
+        _saveQueue();
+        result = model!.localScore(body);
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  void _saveQueue() => _prefs?.setString('fh_q', jsonEncode(_queue));
+
+  Future<void> _syncQueue() async {
+    if (_queue.isEmpty || token.isEmpty) return;
+    final pending = List<Map<String, dynamic>>.from(_queue);
+    try {
+      for (final a in pending) {
+        await api('/assessments', {'answers': a});
+      }
+      _queue.clear();
+      _saveQueue();
+      _toast(S.t('offlineSynced'));
+    } catch (_) {}
+  }
+
+  Future<void> syncNow() => _syncQueue();
+
+  // ---------- profile ----------
+  Future<void> saveProfile(Map<String, dynamic> b) async {
+    final r = await api('/profile', b);
+    user = Map<String, dynamic>.from(r['user'] ?? user ?? {});
+    notifyListeners();
+  }
+
+  Future<void> changePassword(String current, String password) =>
+      api('/auth/change', {'current': current, 'password': password});
+
+  Future<void> deleteAccount(String password) async {
+    await api('/account', {'password': password}, 'DELETE');
+    logout();
+  }
+
+  // ---------- diary ----------
+  Future<List<Map<String, dynamic>>> diary({int days = 120}) async {
+    final r = await api('/diary?days=$days');
+    return (r['entries'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> saveDiaryEntry(Map<String, dynamic> e) => api('/diary', e);
+  Future<void> deleteDiaryEntry(String id) => api('/diary/$id', null, 'DELETE');
+
+  // ---------- misc ----------
+  Future<Map<String, dynamic>> me() => api('/me');
+  Future<Map<String, dynamic>> clinicianOverview() => api('/clinician/overview');
+  Future<Map<String, dynamic>> patientDetail(String id) => api('/clinician/patients/$id');
+  Future<void> saveDx(String id, Map<String, dynamic> b) => api('/clinician/patients/$id/diagnosis', b);
+  Future<void> saveNote(String id, Map<String, dynamic> b) => api('/clinician/patients/$id/notes', b);
+  Future<void> forgot(String email) => api('/auth/forgot', {'email': email});
+  Future<void> reset(String token, String password) => api('/auth/reset', {'token': token, 'password': password});
+
+  Future<Uint8List> exportCsv() async {
+    final uri = Uri.parse('$apiUrl/api/clinician/export.csv');
+    final r = await http.get(uri, headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 30));
+    if (r.statusCode != 200) throw ApiError(S.t('exportFailed'), r.statusCode);
+    return r.bodyBytes;
+  }
+
+  void setLang(String l) {
+    lang = l;
+    S.loc = l;
+    _prefs?.setString('fh_lang', l);
+    notifyListeners();
+  }
+
+  void setReminder(bool on) {
+    reminderOn = on;
+    _prefs?.setBool('fh_remind', on);
+    notifyListeners();
+  }
+
+  void _toast(String msg) => toastController.add(msg);
+
+  /// Screens call this to show a toast; wired to an overlay in main.dart.
+  static final toastController = ToastBus();
+}
+
+class ToastBus {
+  final _c = <void Function(String)>[];
+  void add(String m) => _c.toList().forEach((f) => f(m));
+  void listen(void Function(String) f) => _c.add(f);
+}
+
+class ApiError implements Exception {
+  final String message;
+  final int status;
+  ApiError(this.message, this.status);
+  @override
+  String toString() => message;
+}
+
+class ApiOffline implements Exception {
+  final String message;
+  ApiOffline(this.message);
+  @override
+  String toString() => message;
+}
+
+extension<T> on T {
+  R let<R>(R Function(T) f) => f(this);
+}
