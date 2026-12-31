@@ -135,7 +135,7 @@
   "Bloating_Nausea": "Bloating or nausea",
   "Missed_Work_School": "Missed work or school"
  },
- "version": "20261209-1258",
+ "version": "20261231-1949",
  "trained_on": "synthetic_endometriosis_dataset.csv",
  "n_train": 6000,
  "note": "Trained on SYNTHETIC data. Prototype only, not clinically validated."

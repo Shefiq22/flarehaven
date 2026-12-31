@@ -7,6 +7,7 @@ import 'screens_clinician.dart';
 import 'screens_extra.dart';
 import 'screens_patient.dart';
 import 'screens_profile.dart';
+import 'screens_wellness.dart';
 import 'store.dart';
 import 'widgets.dart';
 
@@ -69,6 +70,7 @@ class _FHAppState extends State<FHApp> {
         Screen.insights => InsightsScreen(store: s),
         Screen.resources => ResourcesScreen(store: s),
         Screen.about => AboutScreen(store: s),
+        Screen.wellness => WellnessScreen(store: s),
       };
 
   @override

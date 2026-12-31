@@ -1,4 +1,4 @@
-eve// Demo data: run `node seed.js` while the server is running (Node 18+).
+// Demo data: run `node seed.js` while the server is running (Node 18+).
 const fs = require('fs'), B = process.env.BASE_URL || 'http://localhost:3000', CL = "Demo Women's Clinic";
 const call = (p, b, t) => fetch(B + '/api' + p, { method: b ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(t && { Authorization: 'Bearer ' + t }) }, body: b && JSON.stringify(b) }).then(r => r.json());
 (async () => {

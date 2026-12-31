@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'l10n.dart';
 import 'reminders.dart';
+import 'screens_patient.dart';
 import 'store.dart';
 import 'widgets.dart';
 
@@ -16,6 +17,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController(), _phone = TextEditingController(), _clinic = TextEditingController(),
       _lic = TextEditingController(), _cp = TextEditingController(), _np = TextEditingController();
   String _msg = '';
+  String? _state;
   bool _msgErr = true, _sh = true, _rs = false, _loading = true, _saving = false;
 
   @override
@@ -40,6 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _phone.text = '${u['phone'] ?? ''}';
         _clinic.text = '${u['clinic'] ?? ''}';
         _lic.text = '${u['license'] ?? ''}';
+        _state = '${u['state'] ?? ''}'.isEmpty ? null : '${u['state']}';
         _sh = u['share'] == true; _rs = u['research'] == true;
         _loading = false;
       });
@@ -52,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() { _saving = true; _msg = ''; });
     try {
       final c = widget.store.user?['role'] == 'clinician';
-      final b = <String, dynamic>{'name': _name.text, 'phone': _phone.text, 'clinic': _clinic.text};
+      final b = <String, dynamic>{'name': _name.text, 'phone': _phone.text, 'clinic': _clinic.text, 'state': _state ?? ''};
       if (c) { b['license'] = _lic.text; } else { b['share'] = _sh; b['research'] = _rs; }
       await widget.store.saveProfile(b);
       if (mounted) setState(() { _msg = S.t('saved'); _msgErr = false; });
@@ -124,6 +127,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 FHInput(controller: _phone, hint: S.t('phoneHint'), keyboard: TextInputType.phone),
                 FHLabel(c ? S.t('clinicOrHospital') : S.t('clinicNameCode')),
                 FHInput(controller: _clinic, hint: c ? S.t('clinicOrHospital') : S.t('clinicNameCode')),
+                if (!c) StatePicker(value: _state, onPick: (v) => setState(() => _state = v)),
                 if (c) ...[
                   FHLabel(S.t('licenceNumber')),
                   FHInput(controller: _lic, hint: S.t('licenceNumber')),
@@ -149,6 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _linkRow('📚', S.t('learnTitle'), () => s.go(Screen.learn)),
                   _linkRow('🤝', S.t('resources'), () => s.go(Screen.resources)),
                   _linkRow('🏥', S.t('clinicsTitle'), () => s.go(Screen.clinics)),
+                  _linkRow('🩺', S.t('wellnessCheck'), () => s.go(Screen.wellness)),
                   _linkRow('ℹ️', S.t('about'), () => s.go(Screen.about)),
                 ],
               ])),
@@ -163,6 +168,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 FHInput(controller: _cp, hint: S.t('currentPassword'), obscure: true),
                 FHInput(controller: _np, hint: S.t('newPassword'), obscure: true),
                 FHButton(S.t('changePassword'), onTap: _changePw),
+                const SizedBox(height: 10),
+                Text(S.t('sessionNote'), style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 11.5, height: 1.5, fontFamily: 'Poppins')),
                 const SizedBox(height: 8),
                 GestureDetector(
                   onTap: _delete,

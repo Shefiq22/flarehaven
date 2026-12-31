@@ -21,10 +21,14 @@ sc = lambda A: (fill(A) - mu) / sd
 m = LogisticRegression(C=.5, max_iter=2000).fit(sc(Xtr), ytr)
 p = m.predict_proba(sc(Xte))[:, 1]
 fpr, tpr, th = roc_curve(yte, p)
-thr = lambda s: float(th[np.argmax(tpr >= s)])
+def thr_at(s):  # threshold reaching sensitivity s, or the strictest one available
+    ok = np.where(tpr >= s)[0]
+    return float(th[ok[0]]) if len(ok) else float(th[-1])
+thr = thr_at
 auc = roc_auc_score(yte, p)
 print(f'AUROC {auc:.3f} | thr@90%sens {thr(.9):.2f} (spec {1-fpr[np.argmax(tpr>=.9)]:.2f}) | thr@80%sens {thr(.8):.2f}')
-json.dump(dict(features=list(X.columns), medians=med.tolist(), mean=mu.tolist(), std=sd.tolist(), coef=m.coef_[0].tolist(),
+sd_safe = sd.replace(0, 1.0)  # constant features would otherwise produce NaN scores
+json.dump(dict(features=list(X.columns), medians=med.tolist(), mean=mu.tolist(), std=sd_safe.tolist(), coef=m.coef_[0].tolist(),
   intercept=float(m.intercept_[0]), thr_sens90=thr(.9), thr_balanced=thr(.8), auroc=round(auc, 3), labels=LABELS,
   version=pd.Timestamp.now().strftime('%Y%m%d-%H%M'), trained_on=SRC, n_train=len(df),
   note='Trained on SYNTHETIC data. Prototype only, not clinically validated.' if 'synthetic' in SRC else 'Trained on real clinic data. Validate externally before clinical use.'), open('../backend/model.json', 'w'), indent=1)

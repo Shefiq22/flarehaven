@@ -1,15 +1,22 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'l10n.dart';
 import 'store.dart';
 import 'widgets.dart';
 import 'report.dart';
+import 'tips.dart';
+import 'states.dart';
 
 /// Field descriptor: [key, labelKey, type, min, max]
 /// types: text, email, password, num, yn, sl
 const _steps = <Map<String, dynamic>>[
   {'t': 'createAccountT', 'e': '🌸', 'd': 'createAccountD', 'first': true, 'f': [
     ['name', 'fullName', 'text'], ['email', 'email', 'email'], ['password', 'newPassword', 'password'],
-    ['clinic', 'clinicFieldHint', 'text']]},
+    ['state', 'yourState', 'state'], ['clinic', 'clinicFieldHint', 'text']]},
   {'t': 'aboutYouT', 'e': '🌿', 'd': 'aboutYouD', 'f': [
     ['Age', 'ageOrOlder', 'num', 18, 55], ['height', 'heightCm', 'num', 120, 210], ['weight', 'weightKg', 'num', 30, 200],
     ['Age_at_Menarche', 'ageFirstPeriod', 'num', 8, 18]]},
@@ -63,7 +70,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   dynamic _val(List<dynamic> f) {
     final k = f[0] as String, t = f[2] as String;
-    if (t == 'yn' || t == 'sl') return s.answers[k];
+    if (t == 'yn' || t == 'sl' || t == 'state') return s.answers[k];
     final txt = _c(k).text.trim();
     if (txt.isEmpty) return null;
     return t == 'num' ? double.tryParse(txt) : txt;
@@ -109,6 +116,7 @@ class _QuizScreenState extends State<QuizScreen> {
       if (guest) {
         await s.register({
           'name': a['name'], 'email': a['email'], 'password': a['password'], 'clinic': a['clinic'],
+          'state': a['state'],
           'consent': a['consent'] == 1, 'research': a['research'] == 1,
           'answers': _modelAnswers(a),
         });
@@ -133,7 +141,7 @@ class _QuizScreenState extends State<QuizScreen> {
   /// Strip account/profile fields, keep only model answers.
   Map<String, dynamic> _modelAnswers(Map<String, dynamic> a) {
     final o = Map<String, dynamic>.from(a);
-    for (final k in ['name', 'email', 'password', 'height', 'weight', 'clinic', 'consent', 'research']) {
+    for (final k in ['name', 'email', 'password', 'height', 'weight', 'clinic', 'state', 'consent', 'research']) {
       o.remove(k);
     }
     return o;
@@ -174,6 +182,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _field(List<dynamic> f) {
     final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
     return switch (t) {
+      'state' => StatePicker(value: s.answers[k]?.toString(), onPick: (v) => setState(() => s.answers[k] = v)),
       'yn' => YesNo(label, value: s.answers[k] as int?, onPick: (v) => setState(() => s.answers[k] = v)),
       'sl' => FHSlider(label, value: (s.answers[k] as num?)?.toDouble() ?? 0, onChanged: (v) => setState(() => s.answers[k] = v)),
       'num' => FHInput(controller: _c(k), hint: label, keyboard: TextInputType.number,
@@ -369,6 +378,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     super.initState();
     _load();
     widget.store.syncNow();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) maybeShowDailyTip(context);
+      });
+    });
   }
 
   Future<void> _load() async {
@@ -436,6 +450,57 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       if (answers['Menstrual_Irregularity'] != null) (label: S.t('irregular'), value: _yes(answers['Menstrual_Irregularity']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Menstrual_Irregularity']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
     ];
 
+    /// Compact Mon–Sun strip like the reference trackers: today ring, period
+    /// days in rose, logged-symptom days get an amber dot.
+    Widget _weekStrip(DateTime todayOnly, DateTime? lastPeriod) {
+      final monday = todayOnly.subtract(Duration(days: todayOnly.weekday - 1));
+      final byDate = <String, Map<String, dynamic>>{};
+      for (final e in _entries) { byDate['${e['date']}'] = e; }
+      bool isPeriodDay(DateTime d) {
+        if (lastPeriod == null) return false;
+        final diff = d.difference(DateTime(lastPeriod.year, lastPeriod.month, lastPeriod.day)).inDays;
+        return diff >= 0 && diff < 5;
+      }
+      return Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1AFFFFFF))),
+        child: Row(children: [
+          for (var i = 0; i < 7; i++)
+            Expanded(child: Builder(builder: (_) {
+              final d = monday.add(Duration(days: i));
+              final key = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+              final entry = byDate[key];
+              final bleeding = ['spotting', 'light', 'medium', 'heavy'].contains('${entry?['bleeding'] ?? ''}');
+              final pain = (entry?['pain'] as num?)?.toDouble() ?? 0;
+              final isToday = d == todayOnly, isPeriod = isPeriodDay(d);
+              return Column(children: [
+                Text(DateFormat.E(S.loc).format(d).substring(0, 2).toUpperCase(),
+                    style: TextStyle(fontSize: 9.5, fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
+                        color: isToday ? kO : const Color(0x80FFFFFF), fontFamily: 'Poppins')),
+                const SizedBox(height: 5),
+                Container(
+                  width: 34, height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isPeriod ? kR.withOpacity(.85) : isToday ? kO.withOpacity(.2) : Colors.transparent,
+                    border: Border.all(color: isToday ? kO : isPeriod ? Colors.transparent : const Color(0x22FFFFFF)),
+                  ),
+                  child: Center(child: Text('${d.day}', style: TextStyle(fontSize: 12.5, fontWeight: isToday || isPeriod ? FontWeight.w700 : FontWeight.w400,
+                      color: isPeriod ? Colors.white : isToday ? kO : const Color(0xCCFFFFFF), fontFamily: 'Poppins'))),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(height: 6, child: bleeding
+                    ? Container(width: 5, height: 5, decoration: const BoxDecoration(shape: BoxShape.circle, color: kR))
+                    : pain > 0
+                        ? Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFFBBF24).withOpacity(.9)))
+                        : const SizedBox()),
+              ]);
+            })),
+        ]),
+      );
+    }
+
     Widget noteCard(Map<String, dynamic> n) {
       final clinician = (n['clinician'] as Map?)?['name'] ?? 'Clinician';
       return Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -473,6 +538,27 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           const SizedBox(width: 10),
           Expanded(child: FHQuickAction(emoji: '🤝', title: S.t('resources'), subtitle: S.t('resourcesSub'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.resources))),
         ]),
+        const SizedBox(height: 10),
+        _weekStrip(todayOnly, lastPeriod),
+        GestureDetector(
+          onTap: () => s.go(Screen.wellness),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kO.withOpacity(.20), kR.withOpacity(.14)]),
+              border: Border.all(color: kO.withOpacity(.35))),
+            child: Row(children: [
+              const Text('🩺', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(S.t('wellnessCheck'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                Text(S.t('wellnessCheckSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+              ])),
+              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+            ]),
+          ),
+        ),
         FHSectionTitle(S.t('yourCycle'), action: S.t('viewCycle'), onAction: () => s.go(Screen.cycle)),
         FHCard(onTap: () => s.go(Screen.cycle), child: Row(children: [
           FHProgressRing(
@@ -629,10 +715,18 @@ class _DiaryScreenState extends State<DiaryScreen> {
   DateTime _date = DateTime.now();
   double _pain = 0;
   String _bleeding = '';
+  final _symptoms = <String>{};
   final _note = TextEditingController();
 
   static const _bleedKeys = ['bleedNone', 'bleedSpotting', 'bleedLight', 'bleedMedium', 'bleedHeavy'];
   static const _bleedVals = ['none', 'spotting', 'light', 'medium', 'heavy'];
+  static const _symKeys = ['cramps', 'headache', 'fatigue', 'bloating', 'nausea', 'backache',
+    'breast_tenderness', 'dizziness', 'insomnia', 'low_mood', 'diarrhea', 'constipation', 'acne', 'heavy_flow'];
+  static const _symLabel = {'cramps': 'symCramps', 'headache': 'symHeadache', 'fatigue': 'symFatigue',
+    'bloating': 'symBloating', 'nausea': 'symNausea', 'backache': 'symBackache',
+    'breast_tenderness': 'symBreastTender', 'dizziness': 'symDizziness', 'insomnia': 'symInsomnia',
+    'low_mood': 'symLowMood', 'diarrhea': 'symDiarrhea', 'constipation': 'symConstipation',
+    'acne': 'symAcne', 'heavy_flow': 'symHeavyFlow'};
 
   @override
   void initState() { super.initState(); _load(); }
@@ -640,10 +734,28 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Future<void> _load() async {
     try {
       final e = await widget.store.diary();
-      if (mounted) setState(() { _entries = e; _loading = false; });
+      if (mounted) setState(() { _entries = e; _loading = false; _prefill(); });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Load any existing entry for the selected date into the form.
+  void _prefill() {
+    final key = _iso(_date);
+    final matches = _entries.where((x) => '${x['date']}' == key);
+    if (matches.isEmpty) return;
+    final e = matches.first;
+    setState(() {
+      _pain = ((e['pain'] as num?)?.toDouble() ?? 0).clamp(0, 10);
+      _bleeding = '${e['bleeding'] ?? ''}';
+      _symptoms
+        ..clear()
+        ..addAll(((e['symptoms'] as List?) ?? []).map((x) => '$x'));
+      _note.text = '${e['note'] ?? ''}';
+    });
   }
 
   Future<void> _save() async {
@@ -651,7 +763,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
     try {
       final date = '${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
       await widget.store.saveDiaryEntry({
-        'date': date, 'pain': _pain.round(), 'bleeding': _bleeding, 'note': _note.text.trim(),
+        'date': date, 'pain': _pain.round(), 'bleeding': _bleeding,
+        'symptoms': _symptoms.toList(), 'note': _note.text.trim(),
       });
       _note.clear();
       Store.toastController.add(S.t('entrySaved'));
@@ -685,7 +798,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                       firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now(),
                       builder: (_, child) => Theme(data: ThemeData.dark().copyWith(colorScheme: const ColorScheme.dark(primary: kR)), child: child!),
                     );
-                    if (d != null) setState(() => _date = d);
+                    if (d != null) setState(() { _date = d; _prefill(); });
                   },
                   child: Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                     decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x2EFFFFFF))),
@@ -705,6 +818,18 @@ class _DiaryScreenState extends State<DiaryScreen> {
                           gradient: _bleeding == _bleedVals[i] ? const LinearGradient(colors: [kR, kO]) : null,
                           border: Border.all(color: _bleeding == _bleedVals[i] ? Colors.transparent : const Color(0x2EFFFFFF))),
                         child: Text(S.t(_bleedKeys[i]), style: const TextStyle(fontSize: 13, color: Colors.white, fontFamily: 'Poppins'))),
+                    ),
+                ]),
+                FHLabel(S.t('symptomsQ')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final k in _symKeys)
+                    GestureDetector(
+                      onTap: () => setState(() => _symptoms.contains(k) ? _symptoms.remove(k) : _symptoms.add(k)),
+                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+                          gradient: _symptoms.contains(k) ? const LinearGradient(colors: [kR, kO]) : null,
+                          border: Border.all(color: _symptoms.contains(k) ? Colors.transparent : const Color(0x2EFFFFFF))),
+                        child: Text(S.t(_symLabel[k]!), style: const TextStyle(fontSize: 13, color: Colors.white, fontFamily: 'Poppins'))),
                     ),
                 ]),
                 const SizedBox(height: 12),
@@ -731,8 +856,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
         Text([
           if (e['pain'] != null) '${S.t('painLevel')}: ${e['pain']}/10',
           if (bleedLabel.isNotEmpty) '$bleedLabel',
+          if (((e['symptoms'] as List?) ?? []).isNotEmpty)
+            ((e['symptoms'] as List).map((x) => _symLabel['$x']).whereType<String>().map(S.t).join(', ')),
           if ((e['note']?.toString() ?? '').isNotEmpty) '${e['note']}',
-        ].join(' · '), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+        ].where((p) => p.isNotEmpty).join(' · '), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
       ])),
       GestureDetector(
         onTap: () async {
@@ -800,6 +927,8 @@ class _LearnScreenState extends State<LearnScreen> {
       const SizedBox(height: 4),
       Text(S.t('learnSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
       const SizedBox(height: 14),
+      _TipOfDayCard(tip: tipOfDay()),
+      const SizedBox(height: 14),
       FHInput(hint: S.t('learnSearch'), onChanged: (v) => setState(() => _q = v)),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -853,23 +982,175 @@ class _LearnScreenState extends State<LearnScreen> {
 }
 
 /// Find a clinic — referral guidance (clinics appear once they join FlareHaven).
-class ClinicsScreen extends StatelessWidget {
+/// Clinic finder — pick a state or share your location to see low-resource
+/// (public/safety-net) clinics, with one-tap directions via Google Maps.
+class ClinicsScreen extends StatefulWidget {
   final Store store;
   const ClinicsScreen({super.key, required this.store});
   @override
+  State<ClinicsScreen> createState() => _ClinicsScreenState();
+}
+
+class _ClinicsScreenState extends State<ClinicsScreen> {
+  String? _state;
+  List<Map<String, dynamic>> _clinics = [];
+  bool _loading = false, _locating = false;
+  String _locNote = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _state = widget.store.user?['state']?.toString();
+    if (_state == null || _state!.isEmpty) _state = null;
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final r = await widget.store.clinics(state: _state ?? '');
+      if (mounted) setState(() { _clinics = (r['clinics'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(); _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// GPS → reverse-geocode to a state (Nominatim, no key needed) → filter list.
+  Future<void> _useMyLocation() async {
+    setState(() { _locating = true; _locNote = ''; });
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) setState(() { _locating = false; _locNote = S.t('locationDenied'); });
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(timeLimit: const Duration(seconds: 12));
+      final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.latitude}&lon=${pos.longitude}');
+      final r = await http.get(uri, headers: {'User-Agent': 'FlareHaven/1.0 (clinic finder)'}).timeout(const Duration(seconds: 15));
+      final addr = (jsonDecode(r.body)['address'] as Map?)?.cast<String, dynamic>() ?? {};
+      final raw = '${addr['state'] ?? ''} ${addr['state_district'] ?? ''} ${addr['city'] ?? ''} ${addr['town'] ?? ''} ${addr['county'] ?? ''}'.toLowerCase();
+      String? match;
+      for (final st in kStates) {
+        final key = st == 'FCT (Abuja)' ? 'fct abuja' : st.toLowerCase();
+        if (raw.contains(key.split(' ').first) || raw.contains(st.split(' ').first.toLowerCase())) { match = st; break; }
+      }
+      // fallback: match on city-ish tokens for common cases
+      match ??= kStates.firstWhere((st) => raw.contains(st.split(' ').first.toLowerCase()), orElse: () => '');
+      if (match.isEmpty) {
+        if (mounted) setState(() { _locating = false; _locNote = S.t('locationUnknown'); });
+        return;
+      }
+      setState(() { _state = match; _locNote = '${S.t('clinicsNear')} $match'; });
+      await _load();
+    } catch (_) {
+      if (mounted) setState(() { _locating = false; _locNote = S.t('locationFailed'); });
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _openMaps(String name, String area, String state) async {
+    final q = Uri.encodeComponent('$name $area $state Nigeria hospital');
+    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$q');
+    try { await launchUrl(uri, mode: LaunchMode.externalApplication); } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final s = widget.store;
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => store.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
       const SizedBox(height: 20),
       Text(S.t('clinicsTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 4),
+      Text(S.t('clinicsSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, height: 1.5, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
-      FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('🏥', style: TextStyle(fontSize: 40)),
-        const SizedBox(height: 10),
-        Text(S.t('clinicsD'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.7, fontFamily: 'Poppins')),
-        const SizedBox(height: 12),
-        Text(S.t('clinicHint'), style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12.5, height: 1.6, fontFamily: 'Poppins')),
-      ])),
+      Row(children: [
+        Expanded(child: StatePicker(value: _state, onPick: (v) { setState(() => _state = v); _load(); })),
+        const SizedBox(width: 10),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: FHButton(_locating ? '…' : S.t('nearMe'), bg: kO, onTap: _locating ? null : _useMyLocation),
+        ),
+      ]),
+      if (_locNote.isNotEmpty)
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_locNote, style: const TextStyle(color: kO, fontSize: 12.5, fontFamily: 'Poppins'))),
+      Expanded(child: _loading
+          ? const Center(child: CircularProgressIndicator(color: kR))
+          : _clinics.isEmpty
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(
+                  _state == null ? S.t('pickStateClinics') : S.t('noClinicsState'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins'))))
+              : ListView.separated(
+                  itemCount: _clinics.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) {
+                    final c = _clinics[i];
+                    return FHCard(child: Row(children: [
+                      Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: kR.withOpacity(.15), border: Border.all(color: kR.withOpacity(.4))),
+                          child: const Center(child: Text('🏥', style: TextStyle(fontSize: 20)))),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                        const SizedBox(height: 3),
+                        Text('${c['area']} · ${c['state']}', style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12, fontFamily: 'Poppins')),
+                      ])),
+                      GestureDetector(
+                        onTap: () => _openMaps('${c['name']}', '${c['area']}', '${c['state']}'),
+                        child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: kR.withOpacity(.18), border: Border.all(color: kR.withOpacity(.45))),
+                          child: Text(S.t('directions'), style: const TextStyle(color: kR, fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'Poppins'))),
+                      ),
+                    ]));
+                  })),
+      const SizedBox(height: 8),
+      Text(S.t('clinicsDisclaimer'), style: const TextStyle(color: Color(0x66FFFFFF), fontSize: 11, height: 1.5, fontFamily: 'Poppins')),
     ]));
   }
+}
+
+/// Compact "tip of the day" card shown at the top of the Learn tab.
+class _TipOfDayCard extends StatelessWidget {
+  final FHTip tip;
+  const _TipOfDayCard({required this.tip});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.22), kO.withOpacity(.10)]),
+        border: Border.all(color: kR.withOpacity(.30)),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 46, height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.10), border: Border.all(color: Colors.white.withOpacity(.20))),
+          child: Center(child: Text(tip.icon, style: const TextStyle(fontSize: 22))),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('TIP OF THE DAY', style: TextStyle(fontSize: 9.5, letterSpacing: 1.8, fontWeight: FontWeight.w600, color: kO, fontFamily: 'Poppins')),
+          const SizedBox(height: 4),
+          Text(tip.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white, fontFamily: 'Poppins')),
+          const SizedBox(height: 4),
+          Text(tip.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.45, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+        ])),
+      ]),
+    );
+  }
+}
+
+/// Nigerian state dropdown used in onboarding and profile.
+class StatePicker extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String?> onPick;
+  const StatePicker({super.key, this.value, required this.onPick});
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    FHLabel(S.t('yourState')),
+    FHSelect(value: value, options: kStates, hint: S.t('selectState'), onChanged: onPick),
+  ]);
 }

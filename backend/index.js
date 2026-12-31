@@ -14,8 +14,9 @@ const key = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); // clinic 
 
 const User = mongoose.model('User', new mongoose.Schema({ name: String, email: { type: String, unique: true, lowercase: true, trim: true },
   password: String, resetHash: String, resetExp: Date, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
-  phone: String, clinic: String, clinicKey: String, license: String, share: { type: Boolean, default: true }, research: { type: Boolean, default: false },
-  consentAt: Date, fails: { type: Number, default: 0 }, lockUntil: Date }, { timestamps: true }));
+  phone: String, state: String, clinic: String, clinicKey: String, license: String, share: { type: Boolean, default: true }, research: { type: Boolean, default: false },
+  consentAt: Date, fails: { type: Number, default: 0 }, lockUntil: Date,
+  refreshHash: String, refreshExp: Date }, { timestamps: true }));
 const Assessment = mongoose.model('Assessment', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   answers: Object, probability: Number, band: String, drivers: [String], modelVersion: String, prototype: Boolean,
   dx: { status: String, method: String, stage: String, by: mongoose.Schema.Types.ObjectId, at: Date } }, { timestamps: true }));
@@ -25,17 +26,27 @@ const Note = mongoose.model('Note', new mongoose.Schema({ patient: { type: mongo
 // Pain / cycle diary: one entry per day per patient, used for monthly tracking (not fed to the model).
 const DiaryEntry = mongoose.model('DiaryEntry', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   date: { type: String, required: true }, pain: { type: Number, min: 0, max: 10 }, bleeding: { type: String, enum: ['none', 'spotting', 'light', 'medium', 'heavy'] },
-  note: { type: String, maxlength: 500 } }, { timestamps: true }));
+  symptoms: [String], note: { type: String, maxlength: 500 } }, { timestamps: true }));
 DiaryEntry.schema.index({ user: 1, date: 1 }, { unique: true });
+const SYMPTOMS = new Set(['cramps', 'headache', 'fatigue', 'bloating', 'nausea', 'backache', 'breast_tenderness',
+  'dizziness', 'insomnia', 'low_mood', 'diarrhea', 'constipation', 'acne', 'heavy_flow']);
 const save = async (uid, answers) => { const c = clean(answers); return Assessment.create({ user: uid, answers: c, ...predict(c), modelVersion: M.version, prototype: /synthetic/i.test(M.trained_on || '') }); };
-const token = u => jwt.sign({ id: u._id }, SECRET, { expiresIn: '7d' });
-const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, clinic: u.clinic, license: u.license, share: u.share, research: u.research });
+const token = u => jwt.sign({ id: u._id }, SECRET, { expiresIn: '12h' });
+// Refresh tokens rotate on every use; they expire after 3 days, forcing re-login.
+const newRefresh = () => crypto.randomBytes(48).toString('hex');
+const issueTokens = async u => {
+  const refresh = newRefresh();
+  u.refreshHash = sha(refresh); u.refreshExp = new Date(Date.now() + 3 * 864e5); await u.save();
+  return { token: token(u), refresh };
+};
+const pub = u => ({ id: u._id, name: u.name, email: u.email, role: u.role, phone: u.phone, state: u.state, clinic: u.clinic, license: u.license, share: u.share, research: u.research });
 const w = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error' }); });
 const guard = (req, res, next) => { try { req.uid = jwt.verify((req.headers.authorization || '').slice(7), SECRET).id; next(); } catch { res.status(401).json({ error: 'Please log in again' }); } };
 const bad = (res, m, c = 400) => res.status(c).json({ error: m });
+const oid = id => /^[a-f\d]{24}$/i.test(id || '');
 
 app.post('/api/auth/register', w(async (req, res) => {
-  const { name, email, password, answers, role, clinic, license, code, consent, research } = req.body;
+  const { name, email, password, answers, role, clinic, license, code, consent, research, state } = req.body;
   if (!name?.trim() || !/^\S+@\S+\.\S+$/.test(email || '')) return bad(res, 'Valid name and email required');
   if ((password || '').length < 8) return bad(res, 'Password needs at least 8 characters');
   if (await User.findOne({ email: email.toLowerCase() })) return bad(res, 'Email already registered', 409);
@@ -44,8 +55,9 @@ app.post('/api/auth/register', w(async (req, res) => {
   if (!clin && consent !== true) return bad(res, 'Consent is required to continue');
   if (!clin && !(Number(answers?.Age) >= 18)) return bad(res, 'You must be 18 or older to use FlareHaven');
   if (clin && code !== (process.env.CLINICIAN_CODE || 'FLARE-CLINIC')) return bad(res, 'Invalid clinic access code', 403);
-  const u = await User.create({ name: name.trim(), email, password: await bcrypt.hash(password, 12), role: clin ? 'clinician' : 'patient', clinic, clinicKey: key(clinic), license, research: !!research, consentAt: new Date() });
-  res.json({ token: token(u), user: pub(u), assessment: clin ? undefined : await save(u._id, answers) });
+  const u = await User.create({ name: name.trim(), email, password: await bcrypt.hash(password, 12), role: clin ? 'clinician' : 'patient',
+    clinic, clinicKey: key(clinic), license, state: (state || '').slice(0, 60), research: !!research, consentAt: new Date() });
+  res.json({ ...(await issueTokens(u)), user: pub(u), assessment: clin ? undefined : await save(u._id, answers) });
 }));
 app.post('/api/auth/login', w(async (req, res) => {
   const u = await User.findOne({ email: (req.body.email || '').toLowerCase() });
@@ -55,7 +67,17 @@ app.post('/api/auth/login', w(async (req, res) => {
     return bad(res, 'Incorrect email or password', 401);
   }
   u.fails = 0; u.lockUntil = undefined; await u.save();
-  res.json({ token: token(u), user: pub(u) });
+  res.json({ ...(await issueTokens(u)), user: pub(u) });
+}));
+// Rotate the session: short-lived access token + 3-day refresh token.
+app.post('/api/auth/refresh', w(async (req, res) => {
+  const u = await User.findOne({ refreshHash: sha(req.body.refresh || ''), refreshExp: { $gt: Date.now() } });
+  if (!u) return bad(res, 'Session expired — please log in again', 401);
+  res.json(await issueTokens(u));
+}));
+app.post('/api/auth/logout', w(async (req, res) => {
+  await User.updateOne({ refreshHash: sha(req.body.refresh || '') }, { $unset: { refreshHash: 1, refreshExp: 1 } });
+  res.json({ ok: true });
 }));
 app.post('/api/auth/forgot', w(async (req, res) => {
   const u = await User.findOne({ email: (req.body.email || '').toLowerCase() }), out = {};
@@ -86,6 +108,7 @@ app.post('/api/profile', guard, w(async (req, res) => {
   const u = await User.findById(req.uid), b = req.body;
   if (!b.name?.trim()) return bad(res, 'Name is required');
   u.name = b.name.trim(); u.phone = (b.phone || '').slice(0, 30);
+  u.state = (b.state || '').slice(0, 60);
   u.clinic = (b.clinic || '').slice(0, 100); u.clinicKey = key(u.clinic);
   if (u.role === 'clinician') u.license = (b.license || '').slice(0, 50); else { u.share = !!b.share; u.research = !!b.research; }
   await u.save(); res.json({ user: pub(u) });
@@ -104,6 +127,7 @@ app.get('/api/clinician/overview', clin, w(async (req, res) => {
     model: { version: M.version, auroc: M.auroc, source: M.trained_on } }, patients });
 }));
 app.get('/api/clinician/patients/:id', clin, w(async (req, res) => {
+  if (!oid(req.params.id)) return bad(res, 'Patient not found', 404);
   const p = await User.findOne({ _id: req.params.id, role: 'patient', share: true, clinicKey: req.u.clinicKey }).select('name email phone createdAt');
   if (!p) return bad(res, 'Patient not found', 404);
   const assessments = await Assessment.find({ user: p._id }).sort('-createdAt').limit(20);
@@ -111,6 +135,7 @@ app.get('/api/clinician/patients/:id', clin, w(async (req, res) => {
     notes: await Note.find({ patient: p._id }).sort('-createdAt').populate('clinician', 'name') });
 }));
 app.post('/api/clinician/patients/:id/notes', clin, w(async (req, res) => {
+  if (!oid(req.params.id)) return bad(res, 'Patient not found', 404);
   if (!(req.body.text || '').trim()) return bad(res, 'Note is empty');
   res.json({ note: await Note.create({ patient: req.params.id, clinician: req.uid, text: req.body.text.slice(0, 1000), status: req.body.status }) });
 }));
@@ -122,6 +147,7 @@ const diaryClean = b => {
   o.date = b.date;
   if (b.pain !== undefined && b.pain !== null && b.pain !== '') { const p = Number(b.pain); if (!Number.isFinite(p) || p < 0 || p > 10) return null; o.pain = p; }
   if (b.bleeding !== undefined && b.bleeding !== '') { if (!['none', 'spotting', 'light', 'medium', 'heavy'].includes(b.bleeding)) return null; o.bleeding = b.bleeding; }
+  if (Array.isArray(b.symptoms)) o.symptoms = [...new Set(b.symptoms.filter(x => SYMPTOMS.has(x)))].slice(0, 15);
   if (b.note) o.note = String(b.note).slice(0, 500);
   return o;
 };
@@ -136,9 +162,11 @@ app.post('/api/diary', guard, w(async (req, res) => {
   res.json({ entry: e });
 }));
 app.delete('/api/diary/:id', guard, w(async (req, res) => {
+  if (!oid(req.params.id)) return bad(res, 'Entry not found', 404);
   await DiaryEntry.deleteOne({ _id: req.params.id, user: req.uid }); res.json({ ok: true });
 }));
 app.post('/api/clinician/patients/:id/diagnosis', clin, w(async (req, res) => {
+  if (!oid(req.params.id)) return bad(res, 'Patient not found', 404);
   const p = await User.findOne({ _id: req.params.id, role: 'patient', clinicKey: req.u.clinicKey }); if (!p) return bad(res, 'Patient not found', 404);
   const { status, method, stage } = req.body; if (!['confirmed', 'ruled_out', 'pending'].includes(status)) return bad(res, 'Invalid outcome');
   const a = await Assessment.findOne({ user: p._id }).sort('-createdAt'); if (!a) return bad(res, 'No check-in to label');
@@ -151,6 +179,37 @@ app.get('/api/clinician/export.csv', clin, w(async (req, res) => {
   const rows = as.map(a => [...M.features.map(f => a.answers?.[f] ?? ''), a.dx.status === 'confirmed' ? 1 : 0].join(','));
   res.set({ 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename=flarehaven_labelled.csv' }).send([[...M.features, 'Diagnosis'].join(','), ...rows].join('\n'));
 }));
+// Low-resource clinic finder: public & safety-net hospitals per Nigerian state.
+// Names are real public institutions; precise locations are resolved via maps search.
+const CLINIC_DIRECTORY = [
+  ['Lagos', 'Lagos University Teaching Hospital (LUTH)', 'Lagos Island'], ['Lagos', 'Lagos State University Teaching Hospital (LASUTH)', 'Ikeja'],
+  ['Ogun', 'Olabisi Onabanjo University Teaching Hospital', 'Sagamu'], ['Oyo', 'University College Hospital (UCH)', 'Ibadan'],
+  ['Osun', 'Obafemi Awolowo University Teaching Hospital', 'Ile-Ife'], ['Ondo', 'Federal Medical Centre, Owo', 'Owo'],
+  ['Ekiti', 'Federal Teaching Hospital, Ado-Ekiti', 'Ado-Ekiti'], ['Kwara', 'University of Ilorin Teaching Hospital', 'Ilorin'],
+  ['Kogi', 'Federal Medical Centre, Lokja', 'Lokja'], ['Benue', 'Benue State University Teaching Hospital', 'Makurdi'],
+  ['Nasarawa', 'Nasarawa State University Teaching Hospital', 'Lafia'], ['Niger', 'Federal Medical Centre, Bida', 'Bida'],
+  ['Kwara', 'General Hospital, Ilorin', 'Ilorin'], ['Abia', 'Federal Medical Centre, Umuahia', 'Umuahia'],
+  ['Imo', 'Federal Medical Centre, Owerri', 'Owerri'], ['Anambra', 'Nnamdi Azikiwe University Teaching Hospital', 'Nnewi'],
+  ['Enugu', 'University of Nigeria Teaching Hospital', 'Enugu'], ['Ebonyi', 'Federal Teaching Hospital, Abakaliki', 'Abakaliki'],
+  ['Cross River', 'University of Calabar Teaching Hospital', 'Calabar'], ['Akwa Ibom', 'University of Uyo Teaching Hospital', 'Uyo'],
+  ['Rivers', 'University of Port Harcourt Teaching Hospital', 'Port Harcourt'], ['Bayelsa', 'Federal Medical Centre, Yenagoa', 'Yenagoa'],
+  ['Delta', 'Federal Medical Centre, Asaba', 'Asaba'], ['Edo', 'University of Benin Teaching Hospital (UBTH)', 'Benin City'],
+  ['Delta', 'Delta State University Teaching Hospital', 'Abraka'], ['Lagos', 'Lagos Mainland Hospital', 'Yaba'],
+  ['FCT', 'National Hospital, Abuja', 'Abuja'], ['FCT', 'University of Abuja Teaching Hospital', 'Gwagwalada'],
+  ['Kaduna', 'Ahmadu Bello University Teaching Hospital', 'Zaria'], ['Kano', 'Aminu Kano Teaching Hospital', 'Kano'],
+  ['Katsina', 'Federal Medical Centre, Katsina', 'Katsina'], ['Jigawa', 'Federal Medical Centre, Dutse', 'Dutse'],
+  ['Kebbi', 'Federal Medical Centre, Birnin Kebbi', 'Birnin Kebbi'], ['Sokoto', 'Usmanu Danfodiyo University Teaching Hospital', 'Sokoto'],
+  ['Zamfara', 'Federal Medical Centre, Gusau', 'Gusau'], ['Borno', 'University of Maiduguri Teaching Hospital', 'Maiduguri'],
+  ['Yobe', 'Federal Medical Centre, Damaturu', 'Damaturu'], ['Gombe', 'Federal Medical Centre, Gombe', 'Gombe'],
+  ['Adamawa', 'Federal Medical Centre, Yola', 'Yola'], ['Taraba', 'Federal Medical Centre, Jalingo', 'Jalingo'],
+  ['Plateau', 'Jos University Teaching Hospital', 'Jos'], ['Niger', 'General Hospital, Minna', 'Minna'],
+  ['Oyo', 'Ring Road State Hospital', 'Ibadan'], ['Lagos', 'Lagos Island Maternity Hospital', 'Lagos Island'],
+];
+app.get('/api/clinics', (req, res) => {
+  const state = (req.query.state || '').toString();
+  const rows = CLINIC_DIRECTORY.filter(c => !state || c[0].toLowerCase() === state.toLowerCase());
+  res.json({ clinics: rows.map(([state, name, area]) => ({ name, area, state })) });
+});
 app.get('/api/model', (_, res) => res.json(M));
 app.post('/api/auth/change', guard, w(async (req, res) => {
   const u = await User.findById(req.uid), { current, password } = req.body;

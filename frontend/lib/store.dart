@@ -9,7 +9,7 @@ import 'l10n.dart';
 enum Screen {
   splash, onboarding, login, forgot, reset, choose, clinReg,
   quiz, result, checkin, patientHome, clinicianHome, patients, patientDetail,
-  profile, diary, learn, clinics, language, cycle, insights, resources, about,
+  profile, diary, learn, clinics, language, cycle, insights, resources, about, wellness,
 }
 
 /// In-memory representation of the exported ML model (server/model.json).
@@ -73,6 +73,7 @@ class Store extends ChangeNotifier {
   static const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:3000');
 
   String token = '';
+  String refresh = '';
   Map<String, dynamic>? user;
   ModelInfo? model;
   Screen screen = Screen.splash;
@@ -90,6 +91,7 @@ class Store extends ChangeNotifier {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     token = _prefs!.getString('fh_t') ?? '';
+    refresh = _prefs!.getString('fh_r') ?? '';
     lang = _prefs!.getString('fh_lang') ?? 'en';
     S.loc = lang;
     reminderOn = _prefs!.getBool('fh_remind') ?? false;
@@ -113,17 +115,23 @@ class Store extends ChangeNotifier {
         if (token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
+  Future<http.Response> _send(String path, Map<String, dynamic>? body, String? method) {
+    final uri = Uri.parse('$apiUrl/api$path');
+    if (method == 'DELETE') return http.delete(uri, headers: _headers).timeout(const Duration(seconds: 15));
+    if (body != null) return http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
+    return http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
+  }
+
   Future<Map<String, dynamic>> api(String path,
       [Map<String, dynamic>? body, String? method]) async {
-    final uri = Uri.parse('$apiUrl/api$path');
     http.Response r;
     try {
-      if (method == 'DELETE') {
-        r = await http.delete(uri, headers: _headers).timeout(const Duration(seconds: 15));
-      } else if (body != null) {
-        r = await http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
-      } else {
-        r = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
+      r = await _send(path, body, method);
+      // Access tokens live 12h; silently rotate via the 3-day refresh token once.
+      if (r.statusCode == 401 && path != '/auth/refresh' && path != '/auth/login' &&
+          path != '/auth/register' && path != '/auth/forgot' && path != '/auth/reset' &&
+          refresh.isNotEmpty && await _refresh()) {
+        r = await _send(path, body, method);
       }
     } catch (e) {
       throw ApiOffline(e.toString());
@@ -134,8 +142,33 @@ class Store extends ChangeNotifier {
     } catch (_) {
       d = {};
     }
+    if (r.statusCode == 401 && path != '/auth/login' && path != '/auth/register') logout();
     if (r.statusCode >= 400) throw ApiError(d['error']?.toString() ?? S.t('somethingWrong'), r.statusCode);
     return d;
+  }
+
+  /// Exchanges the refresh token for a new access+refresh pair. Returns false
+  /// when the 3-day window has passed — the user is logged out automatically.
+  Future<bool> _refresh() async {
+    try {
+      final uri = Uri.parse('$apiUrl/api/auth/refresh');
+      final r = await http.post(uri, headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh': refresh})).timeout(const Duration(seconds: 15));
+      if (r.statusCode != 200) return false;
+      final d = jsonDecode(r.body) as Map<String, dynamic>;
+      token = d['token'] ?? '';
+      refresh = d['refresh'] ?? refresh;
+      _prefs?.setString('fh_t', token);
+      _prefs?.setString('fh_r', refresh);
+      return token.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> clinics({String state = ''}) async {
+    final r = await api('/clinics${state.isEmpty ? '' : '?state=${Uri.encodeComponent(state)}'}');
+    return r;
   }
 
   // ---------- auth ----------
@@ -154,8 +187,10 @@ class Store extends ChangeNotifier {
 
   void _setSession(Map<String, dynamic> r) {
     token = r['token'] ?? '';
+    refresh = r['refresh'] ?? '';
     user = Map<String, dynamic>.from(r['user'] ?? {});
     _prefs?.setString('fh_t', token);
+    _prefs?.setString('fh_r', refresh);
     if (r['assessment'] != null) result = Map<String, dynamic>.from(r['assessment'] as Map);
   }
 
@@ -180,9 +215,16 @@ class Store extends ChangeNotifier {
   }
 
   void logout() {
+    final rt = refresh;
     token = '';
+    refresh = '';
     user = null;
     _prefs?.remove('fh_t');
+    _prefs?.remove('fh_r');
+    if (rt.isNotEmpty) {
+      http.post(Uri.parse('$apiUrl/api/auth/logout'),
+          headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refresh': rt})).ignore();
+    }
     go(Screen.login, d: -1);
   }
 

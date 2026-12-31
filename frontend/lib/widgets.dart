@@ -755,7 +755,7 @@ class FHSelect extends StatelessWidget {
       decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0x2EFFFFFF))),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-        value: value, isExpanded: true, dropdownColor: const Color(0xFF1E293B),
+        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: const Color(0xFF1E293B),
         hint: Text(hint ?? '', style: const TextStyle(color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
         style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
         icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70),
