@@ -471,6 +471,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       if (answers['Bloating_Nausea'] != null) (label: S.t('bloatingQ'), value: _yes(answers['Bloating_Nausea']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Bloating_Nausea']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
       if (answers['Heavy_Menstrual_Bleeding'] != null) (label: S.t('heavyBleeding'), value: _yes(answers['Heavy_Menstrual_Bleeding']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Heavy_Menstrual_Bleeding']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
       if (answers['Menstrual_Irregularity'] != null) (label: S.t('irregular'), value: _yes(answers['Menstrual_Irregularity']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Menstrual_Irregularity']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+      if (answers['Leg_Back_Pain'] != null) (label: S.t('legBackPain'), value: _yes(answers['Leg_Back_Pain']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Leg_Back_Pain']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+      if (answers['Known_Cyst_History'] != null) (label: S.t('cystHistory'), value: _yes(answers['Known_Cyst_History']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Known_Cyst_History']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
     ];
 
     /// Compact Mon–Sun strip like the reference trackers: today ring, period
@@ -546,6 +548,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ]),
             const SizedBox(height: 4),
             Text('$greeting, $name 👋', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+            const SizedBox(height: 2),
+            Text(S.t('tagline'), style: const TextStyle(fontSize: 11.5, color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
           ])),
           Row(children: [
             VoiceButton(store: s),
@@ -654,6 +658,12 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ]),
           ),
         ),
+        FHSectionTitle(S.t('dailyInsights')),
+        FHCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('💡', style: TextStyle(fontSize: 26)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(tip, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, height: 1.6, fontFamily: 'Poppins'))),
+        ])),
         FHSectionTitle(S.t('yourCycle'), action: S.t('viewCycle'), onAction: () => s.go(Screen.cycle)),
         FHCard(onTap: () => s.go(Screen.cycle), child: Row(children: [
           FHProgressRing(
@@ -691,12 +701,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             for (final x in symptoms) FHPill('${x.label}: ${x.value}', color: x.color),
           ])),
         ],
-        FHSectionTitle(S.t('healthTip')),
-        FHCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('💡', style: TextStyle(fontSize: 26)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(tip, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, height: 1.6, fontFamily: 'Poppins'))),
-        ])),
         if (_entries.isNotEmpty)
           FHSectionTitle(S.t('recentActivity'), action: S.t('viewAll'), onAction: () => s.go(Screen.diary)),
         if (_entries.isNotEmpty)

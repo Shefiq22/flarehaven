@@ -192,7 +192,7 @@ class S {
     'periodLogged': 'Period logged ✓', 'logTodayEntry': 'Log today\'s entry',
     'insightsEmpty': 'Your trends will appear here after a few entries.',
     'checkinCount': '{n} check-ins', 'entryCount': '{n} entries',
-    'riskScore': 'Risk score', 'latest': 'Latest', 'previous': 'Previous',
+    'riskScore': 'Endometriosis risk score', 'latest': 'Latest', 'previous': 'Previous',
     'noChange': 'No change', 'improved': 'Improved', 'worsened': 'Worsened',
     'symptomsTracked': 'Symptoms tracked', 'seePatterns': 'See patterns',
     // state picker + clinic finder
@@ -234,6 +234,7 @@ class S {
     'messagesTitle': 'Messages', 'messagesSub': 'Chat with the FlareHaven assistant or your care team',
     'assistantName': 'FlareHaven Assistant', 'assistantSub': 'Ask anything about pelvic health — any language',
     'assistantTag': 'AI wellness companion', 'assistantHello': 'Hello! I\'m your FlareHaven assistant 🌸 Ask me anything about pelvic health, symptoms or self-care — in any language you like.',
+    'dailyInsights': 'Daily insight',
     'grpHealth': 'My health', 'grpConnect': 'Connect', 'grpLearn': 'Learn & support',
     'aiChatTitle': 'Chat with FlareHaven AI',
     'messageClinician': 'Message your clinician', 'messageClinicianSub': 'Chat securely with your care team',

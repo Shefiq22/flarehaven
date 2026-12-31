@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'l10n.dart';
+import 'screens_chat.dart';
 import 'store.dart';
 import 'widgets.dart';
 
@@ -393,6 +394,36 @@ class _InsightsScreenState extends State<InsightsScreen> {
             FHButton(S.t('checkin'), onTap: s.startCheckin),
           ]))
         else ...[
+          if (latest != null) ...[
+            FHSectionTitle(S.t('riskScore')),
+            FHCard(padding: const EdgeInsets.symmetric(vertical: 18), child: Column(children: [
+              RingGauge(((latest['probability'] as num?) ?? 0).toDouble(), latest['band']?.toString() ?? 'low'),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                FHPill('${bandInfo(latest['band']?.toString() ?? 'low').label} · ${fhDate(latest['createdAt'])}', color: bandInfo(latest['band']?.toString() ?? 'low').color),
+              ]),
+            ])),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true))),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.24), kO.withOpacity(.12)]),
+                  border: Border.all(color: kR.withOpacity(.4))),
+                child: Row(children: [
+                  Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.12), border: Border.all(color: Colors.white.withOpacity(.25))),
+                      child: const Center(child: Text('✨', style: TextStyle(fontSize: 20)))),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(S.t('assistantName'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                    Text(S.t('assistantSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+                  ])),
+                  const Icon(Icons.chevron_right, color: Color(0x80FFFFFF)),
+                ]),
+              ),
+            ),
+          ],
           FHSectionTitle(S.t('weeklySummary'), action: S.t('weekSummarySub')),
           Row(children: [
             Expanded(child: FHStatTile(label: S.t('avgPain'), value: painValues.isEmpty ? '—' : avgPain.toStringAsFixed(1), emoji: '🔥', color: _severityColor(avgPain))),
@@ -445,6 +476,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 if (answers['Dyspareunia'] != null) _yn('Sex', S.t('painDuringSex'), answers['Dyspareunia']),
                 if (answers['Painful_Bowel_Movements'] != null) _yn('Bowel', S.t('painfulBowel'), answers['Painful_Bowel_Movements']),
                 if (answers['Painful_Urination_Cyclic'] != null) _yn('Urine', S.t('painfulUrination'), answers['Painful_Urination_Cyclic']),
+                if (answers['Leg_Back_Pain'] != null) _yn('Leg/back', S.t('legBackPain'), answers['Leg_Back_Pain']),
+                if (answers['Known_Cyst_History'] != null) _yn('Cysts', S.t('cystHistory'), answers['Known_Cyst_History']),
               ]),
             ])),
           ],
