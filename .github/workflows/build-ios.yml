@@ -26,7 +26,7 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS without code signing
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --dart-define=API_URL=https://flarehaven-api.onrender.com --dart-define=GOOGLE_SERVER_CLIENT_ID=808189141851-tcomkmboacv48bcdgf5lin08b4d64kfk.apps.googleusercontent.com
 
       - name: Package as .ipa
         run: |
