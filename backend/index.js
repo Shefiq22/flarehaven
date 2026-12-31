@@ -13,7 +13,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const key = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); // clinic identifier
 
 const User = mongoose.model('User', new mongoose.Schema({ name: String, email: { type: String, unique: true, lowercase: true, trim: true },
-  password: String, resetHash: String, resetExp: Date, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
+  password: String, resetHash: String, resetExp: Date, appleSub: { type: String, index: true }, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
   phone: String, state: String, clinic: String, clinicKey: String, license: String, share: { type: Boolean, default: true }, research: { type: Boolean, default: false },
   consentAt: Date, fails: { type: Number, default: 0 }, lockUntil: Date,
   refreshHash: String, refreshExp: Date }, { timestamps: true }));
@@ -102,6 +102,42 @@ app.post('/api/auth/reset', w(async (req, res) => {
   const u = await User.findOne({ resetHash: sha(t || ''), resetExp: { $gt: Date.now() } });
   if (!u) return bad(res, 'Reset link is invalid or expired');
   u.password = await bcrypt.hash(password, 12); u.resetHash = u.resetExp = undefined; await u.save(); res.json({ ok: true });
+}));
+// Social sign-in: verify Google/Apple ID tokens, find-or-create the user.
+const socialUser = async (provider, idToken) => {
+  let email, name, appleSub;
+  if (provider === 'google') {
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    const d = await r.json();
+    if (!r.ok || d.aud !== (process.env.GOOGLE_CLIENT_ID || '')) throw new Error('Google sign-in failed');
+    email = d.email; name = d.name || email.split('@')[0];
+  } else if (provider === 'apple') {
+    const [h, p, s] = String(idToken).split('.');
+    if (!h || !p || !s) throw new Error('Apple sign-in failed');
+    const hdr = JSON.parse(Buffer.from(h, 'base64url').toString());
+    const pl = JSON.parse(Buffer.from(p, 'base64url').toString());
+    const auds = Array.isArray(process.env.APPLE_CLIENT_IDS) ? process.env.APPLE_CLIENT_IDS.split(',') : [process.env.APPLE_CLIENT_ID || ''];
+    if (!auds.includes(pl.aud) || pl.iss !== 'https://appleid.apple.com') throw new Error('Apple sign-in failed');
+    const keys = await (await fetch('https://appleid.apple.com/auth/keys')).json();
+    const jwk = (keys.keys || []).find(k => k.kid === hdr.kid);
+    if (!jwk) throw new Error('Apple sign-in failed');
+    const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    const ok = crypto.verify('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url'));
+    if (!ok) throw new Error('Apple sign-in failed');
+    let u = pl.sub ? await User.findOne({ appleSub: pl.sub }) : null;
+    if (u) return u;
+    email = pl.email; name = pl.email ? pl.email.split('@')[0] : 'FlareHaven user'; appleSub = pl.sub;
+  } else throw new Error('Unsupported provider');
+  if (!email) throw new Error('No email from provider — please use email sign-in');
+  let u = email ? await User.findOne({ email: email.toLowerCase() }) : null;
+  if (!u) u = await User.create({ name: String(name).slice(0, 80), email: email || `${provider}-${crypto.randomBytes(8).toString('hex')}@social.flarehaven.app`, password: crypto.randomBytes(32).toString('hex'), role: 'patient', consentAt: new Date(), appleSub });
+  return u;
+};
+app.post('/api/auth/social', w(async (req, res) => {
+  const { provider, idToken } = req.body;
+  if (!['google', 'apple'].includes(provider) || !idToken) return bad(res, 'Invalid sign-in request');
+  try { const u = await socialUser(provider, idToken); res.json({ ...(await issueTokens(u)), user: pub(u) }); }
+  catch (e) { bad(res, e.message || 'Sign-in failed', 401); }
 }));
 app.get('/api/me', guard, w(async (req, res) => {
   const u = await User.findById(req.uid); if (!u) return bad(res, 'Not found', 401);

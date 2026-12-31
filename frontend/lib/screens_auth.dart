@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n.dart';
 import 'store.dart';
@@ -167,6 +170,44 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _social(String provider, String token) async {
+    setState(() { _err = ''; _busy = true; });
+    try {
+      await widget.store.socialLogin(provider, token);
+    } on ApiError catch (x) {
+      setState(() => _err = x.message);
+    } on ApiOffline {
+      setState(() => _err = S.t('somethingWrong'));
+    } catch (_) {
+      setState(() => _err = S.t('somethingWrong'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _google() async {
+    try {
+      final g = GoogleSignIn.instance;
+      await g.initialize(serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'));
+      final acct = await g.authenticate();
+      final idToken = acct.authentication.idToken;
+      if (idToken == null) throw StateError('no token');
+      await _social('google', idToken);
+    } catch (_) {
+      if (mounted) setState(() => _err = 'Google sign-in is not configured yet');
+    }
+  }
+
+  Future<void> _apple() async {
+    try {
+      final cred = await SignInWithApple.getAppleIDCredential(scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName]);
+      if (cred.identityToken == null) return;
+      await _social('apple', cred.identityToken!);
+    } catch (_) {
+      if (mounted) setState(() => _err = 'Apple sign-in is not available on this device');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
@@ -182,6 +223,20 @@ class _LoginScreenState extends State<LoginScreen> {
       FHInput(controller: _p, hint: S.t('password'), obscure: true),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('login'), loading: _busy, onTap: _go),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.2))),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(S.t('orContinueWith'), style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12, fontFamily: 'Poppins'))),
+        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.2))),
+      ]),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: _SocialBtn(icon: Icons.g_mobiledata, label: 'Google', onTap: _busy ? null : _google)),
+        if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS) ...[
+          const SizedBox(width: 10),
+          Expanded(child: _SocialBtn(icon: Icons.apple, label: 'Apple', onTap: _busy ? null : _apple)),
+        ],
+      ]),
       const SizedBox(height: 16),
       GestureDetector(onTap: () => s.go(Screen.forgot), child: Center(child: Text(S.t('forgotPassword'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')))),
       const SizedBox(height: 10),
@@ -350,4 +405,20 @@ class _ClinRegScreenState extends State<ClinRegScreen> {
       FHButton(S.t('createClinicianAccount'), loading: _busy, onTap: _go),
     ])));
   }
+}
+
+class _SocialBtn extends StatelessWidget {
+  final IconData icon; final String label; final VoidCallback? onTap;
+  const _SocialBtn({required this.icon, required this.label, this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, color: Colors.white, size: 22), const SizedBox(width: 8),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFamily: 'Poppins')),
+      ]),
+    ),
+  );
 }

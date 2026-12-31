@@ -197,6 +197,13 @@ class Store extends ChangeNotifier {
     _routeHome();
   }
 
+  Future<void> socialLogin(String provider, String idToken) async {
+    final r = await api('/auth/social', {'provider': provider, 'idToken': idToken});
+    _setSession(r);
+    await _syncQueue();
+    _routeHome();
+  }
+
   Future<void> register(Map<String, dynamic> body) async {
     final r = await api('/auth/register', body);
     _setSession(r);
