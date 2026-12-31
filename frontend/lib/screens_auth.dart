@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n.dart';
@@ -43,17 +42,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     return FHScaffold(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       const FHLogo(width: 110),
       const SizedBox(height: 22),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        for (var i = 0; i < name.length; i++)
-          AnimatedBuilder(animation: _c, builder: (_, __) {
-            final start = .35 + i * .045, p = ((_c.value - start) / .3).clamp(0.0, 1.0);
-            final curved = Curves.easeOutBack.transform(p);
-            return Opacity(opacity: p.clamp(0.0, 1.0),
-                child: Transform.translate(offset: Offset(0, 26 * (1 - curved)),
-                    child: Transform.scale(scale: .5 + .5 * curved,
-                        child: Text(name[i], style: const TextStyle(fontSize: 32, letterSpacing: 1, fontWeight: FontWeight.w600, color: Colors.white, fontFamily: 'Poppins')))));
-          }),
-      ]),
+      AnimatedBuilder(animation: _c, builder: (_, __) => Opacity(
+          opacity: ((_c.value - .3) / .3).clamp(0.0, 1.0),
+          child: Text(name, style: const TextStyle(fontSize: 32, letterSpacing: 1, fontWeight: FontWeight.w600, color: Colors.white, fontFamily: 'Poppins')))),
       const SizedBox(height: 10),
       AnimatedBuilder(animation: _c, builder: (_, __) => Opacity(
           opacity: (_c.value - .68).clamp(0.0, 1.0),
@@ -139,28 +130,15 @@ class _Orb extends StatefulWidget {
   State<_Orb> createState() => _OrbState();
 }
 
-class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+class _OrbState extends State<_Orb> {
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: _c, builder: (_, __) {
-    final t = _c.value * 2 * math.pi;
-    return SizedBox(width: 210, height: 210, child: Stack(alignment: Alignment.center, children: [
-      // orbiting dots
-      for (final (r, spd, sz, col, ph) in [(105.0, 1.0, 16.0, const Color(0xFFFFE2C9), 0.0), (131.0, -0.65, 9.0, kR, 2.1)])
-        AnimatedBuilder(animation: _c, builder: (_, __) {
-          final a = t * spd + ph;
-          return Positioned(left: 105 + r * math.cos(a) - sz / 2, top: 105 + r * math.sin(a) - sz / 2,
-              child: Container(width: sz, height: sz, decoration: BoxDecoration(shape: BoxShape.circle, color: col.withOpacity(.9), boxShadow: [BoxShadow(color: col.withOpacity(.8), blurRadius: 16)])));
-        }),
-      Container(width: 210, height: 210,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: const RadialGradient(colors: [kO, kR, Color(0xFF8E2F9B)], stops: [0, .6, 1], center: Alignment(-.3, -.3)),
-              boxShadow: [BoxShadow(color: kR.withOpacity(.4), blurRadius: 90)]),
-          child: Center(child: Text(widget.emoji, style: const TextStyle(fontSize: 84)))),
-    ]));
-  });
+  Widget build(BuildContext context) => SizedBox(width: 210, height: 210, child: Stack(alignment: Alignment.center, children: [
+    Container(width: 210, height: 210,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [kO, kR, const Color(0xFF4A1E36)], stops: [0, .6, 1], center: Alignment(-.3, -.3)),
+            boxShadow: [BoxShadow(color: kR.withOpacity(.4), blurRadius: 90)]),
+        child: Center(child: Text(widget.emoji, style: const TextStyle(fontSize: 84)))),
+  ]));
 }
 
 // ---- auth screens ----
@@ -207,11 +185,10 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 16),
       GestureDetector(onTap: () => s.go(Screen.forgot), child: Center(child: Text(S.t('forgotPassword'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')))),
       const SizedBox(height: 10),
-      Text.rich(TextSpan(children: [
+      GestureDetector(onTap: () => s.go(Screen.choose), child: Text.rich(TextSpan(children: [
         TextSpan(text: '${S.t('newHere')} ', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
         TextSpan(text: S.t('createAccount'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')),
-      ]), textAlign: TextAlign.center),
-      GestureDetector(onTap: () => s.go(Screen.choose), child: const SizedBox(height: 20)),
+      ]), textAlign: TextAlign.center)),
       const SizedBox(height: 20),
     ])));
   }
@@ -243,7 +220,7 @@ class _ForgotScreenState extends State<ForgotScreen> {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => widget.store.go(Screen.login, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => widget.store.go(Screen.login, d: -1)),
       const SizedBox(height: 30),
       Text(S.t('forgotTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
@@ -283,7 +260,7 @@ class _ResetScreenState extends State<ResetScreen> {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => widget.store.go(Screen.login, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => widget.store.go(Screen.login, d: -1)),
       const SizedBox(height: 30),
       Text(S.t('resetTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
@@ -311,7 +288,7 @@ class ChooseScreen extends StatelessWidget {
       Text(desc, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
     ]));
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => store.go(Screen.login, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => store.go(Screen.login, d: -1)),
       const SizedBox(height: 30),
       Text(S.t('joinTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
@@ -357,7 +334,7 @@ class _ClinRegScreenState extends State<ClinRegScreen> {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => widget.store.go(Screen.choose, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => widget.store.go(Screen.choose, d: -1)),
       const SizedBox(height: 30),
       Text(S.t('clinRegTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),

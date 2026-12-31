@@ -8,8 +8,8 @@ import 'l10n.dart';
 /// Navigation screens — mirrors the web app's `show(...)` state machine.
 enum Screen {
   splash, onboarding, login, forgot, reset, choose, clinReg,
-  quiz, result, patientHome, clinicianHome, patients, patientDetail,
-  profile, diary, learn, clinics, language,
+  quiz, result, checkin, patientHome, clinicianHome, patients, patientDetail,
+  profile, diary, learn, clinics, language, cycle, insights, resources, about,
 }
 
 /// In-memory representation of the exported ML model (server/model.json).
@@ -79,6 +79,7 @@ class Store extends ChangeNotifier {
   int quizStep = 0, dir = 1;
   Map<String, dynamic> answers = {};
   Map<String, dynamic>? result;
+  Map<String, dynamic>? lastAnswers;
   String? detailId;
   String lang = 'en';
   bool reminderOn = false;
@@ -183,6 +184,16 @@ class Store extends ChangeNotifier {
     user = null;
     _prefs?.remove('fh_t');
     go(Screen.login, d: -1);
+  }
+
+  /// Dashboard check-in: short monthly form once a baseline exists,
+  /// otherwise the full questionnaire for first-timers.
+  void startCheckin() {
+    if (lastAnswers?.isNotEmpty ?? false) {
+      go(Screen.checkin);
+    } else {
+      answers = {}; quizStep = 1; go(Screen.quiz);
+    }
   }
 
   // ---------- assessments / offline queue ----------

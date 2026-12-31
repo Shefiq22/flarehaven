@@ -61,6 +61,7 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
 
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(S.t('welcomeBackC'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
@@ -72,11 +73,11 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
         Row(children: [
           statCard(S.t('patientsLbl'), (stats['total'] as num?) ?? 0, Colors.white),
           const SizedBox(width: 12),
-          statCard(S.t('higherRiskLbl'), high, const Color(0xFFFF5D8F)),
+          statCard(S.t('higherRiskLbl'), high, const Color(0xFFF87171)),
         ]),
         const SizedBox(height: 12),
         Row(children: [
-          statCard(S.t('moderateLbl'), mod, const Color(0xFFFFB020)),
+          statCard(S.t('moderateLbl'), mod, const Color(0xFFFBBF24)),
           const SizedBox(width: 12),
           statCard(S.t('lowerLbl'), low, const Color(0xFF3ECF8E)),
         ]),
@@ -85,8 +86,8 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
           Text(S.t('riskDist'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
           const SizedBox(height: 12),
           ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(height: 12, child: Row(children: [
-            _seg(high / (total == 0 ? 1 : total), const Color(0xFFFF5D8F)),
-            _seg(mod / (total == 0 ? 1 : total), const Color(0xFFFFB020)),
+            _seg(high / (total == 0 ? 1 : total), const Color(0xFFF87171)),
+            _seg(mod / (total == 0 ? 1 : total), const Color(0xFFFBBF24)),
             _seg(low / (total == 0 ? 1 : total), const Color(0xFF3ECF8E)),
           ]))),
           const SizedBox(height: 8),
@@ -294,7 +295,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     final s = widget.store;
     if (_loading) {
       return FHScaffold(child: Column(children: [
-        GestureDetector(onTap: () => s.go(Screen.patients, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+        FHBack(onTap: () => s.go(Screen.patients, d: -1)),
         const SizedBox(height: 30),
         const FHSkeleton(height: 230), const FHSkeleton(height: 120), const FHSkeleton(height: 160),
       ]));
@@ -307,7 +308,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
 
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        GestureDetector(onTap: () => s.go(Screen.patients, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+        FHBack(onTap: () => s.go(Screen.patients, d: -1)),
         const SizedBox(height: 16),
         Row(children: [
           FHAvatar(patient['name']?.toString(), size: 56),
@@ -362,7 +363,8 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
                 child: Text(S.t('dxNotRecorded'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')));
           }),
           if (latest != null) ...[
-            FHSelect(value: _dxStatus, options: [S.t('dxConfirmed'), S.t('dxRuledOut'), S.t('dxPending')],
+            FHSelect(value: _dxStatus == 'confirmed' ? S.t('dxConfirmed') : _dxStatus == 'ruled_out' ? S.t('dxRuledOut') : S.t('dxPending'),
+                options: [S.t('dxConfirmed'), S.t('dxRuledOut'), S.t('dxPending')],
                 onChanged: (v) => setState(() => _dxStatus = v == S.t('dxConfirmed') ? 'confirmed' : v == S.t('dxRuledOut') ? 'ruled_out' : 'pending')),
             FHSelect(value: _dxMethod, options: const ['laparoscopy', 'ultrasound', 'MRI', 'clinical'], onChanged: (v) => setState(() => _dxMethod = v ?? 'clinical')),
             FHSelect(value: _dxStage.isEmpty ? S.t('stageNA') : _dxStage, options: [S.t('stageNA'), 'I', 'II', 'III', 'IV'],
@@ -373,7 +375,8 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(S.t('clinicalNotes'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
           const SizedBox(height: 10),
-          FHSelect(value: _noteStatus, options: [S.t('statusReviewed'), S.t('statusFollowUp'), S.t('statusReferred')],
+          FHSelect(value: _noteStatus == 'reviewed' ? S.t('statusReviewed') : _noteStatus == 'follow-up' ? S.t('statusFollowUp') : S.t('statusReferred'),
+              options: [S.t('statusReviewed'), S.t('statusFollowUp'), S.t('statusReferred')],
               onChanged: (v) => setState(() => _noteStatus = v == S.t('statusReviewed') ? 'reviewed' : v == S.t('statusFollowUp') ? 'follow-up' : 'referred')),
           FHInput(controller: _note, hint: S.t('notePlaceholder'), maxLines: 3),
           FHButton(S.t('saveNote'), onTap: _saveNote),

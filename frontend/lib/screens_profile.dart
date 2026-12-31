@@ -78,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF2D1240),
+        backgroundColor: const Color(0xFF1E293B),
         title: Text(S.t('deleteAccount'), style: const TextStyle(color: Colors.white, fontFamily: 'Poppins', fontSize: 16)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(S.t('deleteConfirm'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
@@ -144,8 +144,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (isPatient) ...[
                   const Divider(color: Color(0x22FFFFFF), height: 24),
                   _linkRow('📔', S.t('diaryTitle'), () => s.go(Screen.diary)),
+                  _linkRow('🌙', S.t('cycle'), () => s.go(Screen.cycle)),
+                  _linkRow('📈', S.t('insights'), () => s.go(Screen.insights)),
                   _linkRow('📚', S.t('learnTitle'), () => s.go(Screen.learn)),
+                  _linkRow('🤝', S.t('resources'), () => s.go(Screen.resources)),
                   _linkRow('🏥', S.t('clinicsTitle'), () => s.go(Screen.clinics)),
+                  _linkRow('ℹ️', S.t('about'), () => s.go(Screen.about)),
                 ],
               ])),
               FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -171,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 20),
             ])),
       Positioned(left: 14, right: 14, bottom: 0,
-          child: FHNav(selected: 2, clinician: c, store: s)),
+          child: FHNav(selected: c ? 2 : 4, clinician: c, store: s)),
     ]));
   }
 
@@ -203,7 +207,7 @@ class LanguageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => store.go(Screen.profile, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => store.go(Screen.profile, d: -1)),
       const SizedBox(height: 20),
       Text(S.t('language'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 16),

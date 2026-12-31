@@ -20,7 +20,7 @@ Future<void> buildAndShareReport(BuildContext context, Store store, Map<String, 
     pageFormat: PdfPageFormat.a4,
     margin: const pw.EdgeInsets.all(48),
     build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Text('FlareHaven', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#FF5D8F'))),
+      pw.Text('FlareHaven', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#E5608C'))),
       pw.SizedBox(height: 4),
       pw.Text(S.t('tagline'), style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey600)),
       pw.SizedBox(height: 28),

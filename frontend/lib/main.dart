@@ -4,6 +4,7 @@ import 'l10n.dart';
 import 'reminders.dart';
 import 'screens_auth.dart';
 import 'screens_clinician.dart';
+import 'screens_extra.dart';
 import 'screens_patient.dart';
 import 'screens_profile.dart';
 import 'store.dart';
@@ -54,6 +55,7 @@ class _FHAppState extends State<FHApp> {
         Screen.clinReg => ClinRegScreen(store: s),
         Screen.quiz => QuizScreen(store: s),
         Screen.result => ResultScreen(store: s),
+        Screen.checkin => CheckInScreen(store: s),
         Screen.patientHome => PatientHomeScreen(store: s),
         Screen.clinicianHome => ClinicianHomeScreen(store: s),
         Screen.patients => PatientsScreen(store: s),
@@ -63,6 +65,10 @@ class _FHAppState extends State<FHApp> {
         Screen.learn => LearnScreen(store: s),
         Screen.clinics => ClinicsScreen(store: s),
         Screen.language => LanguageScreen(store: s),
+        Screen.cycle => CycleScreen(store: s),
+        Screen.insights => InsightsScreen(store: s),
+        Screen.resources => ResourcesScreen(store: s),
+        Screen.about => AboutScreen(store: s),
       };
 
   @override

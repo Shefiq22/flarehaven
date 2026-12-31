@@ -142,18 +142,19 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final st = _steps[step];
-    return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        GestureDetector(
+        FHBack(
+          inline: true,
           onTap: () {
             if (step > first) { s.quizStep--; s.go(Screen.quiz, d: -1); }
             else s.go(guest ? Screen.login : Screen.patientHome, d: -1);
           },
-          child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+        ),
         const Spacer(),
         Text(S.t('stepOf', {'s': '${step + 1}'}), style: const TextStyle(fontSize: 13, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
       ]),
-      const SizedBox(height: 14),
+      const SizedBox(height: 10),
       StepBar(step, 6),
       const SizedBox(height: 20),
       Text(st['e'] as String, style: const TextStyle(fontSize: 44)),
@@ -161,14 +162,13 @@ class _QuizScreenState extends State<QuizScreen> {
       Text(S.t(st['t'] as String), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 6),
       Text(S.t(st['d'] as String), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.5, fontFamily: 'Poppins')),
-      const SizedBox(height: 16),
-      Expanded(child: SingleChildScrollView(child: Column(children: [
-        for (final f in fields) _field(f),
-        SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
-        FHButton(step == 5 ? S.t('seeResult') : S.t('continue'), loading: _busy, onTap: _next),
-        const SizedBox(height: 24),
-      ]))),
-    ]));
+      const SizedBox(height: 24),
+      for (final f in fields) _field(f),
+      SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
+      const SizedBox(height: 10),
+      FHButton(step == 5 ? S.t('seeResult') : S.t('continue'), loading: _busy, onTap: _next),
+      const SizedBox(height: 30),
+    ])));
   }
 
   Widget _field(List<dynamic> f) {
@@ -186,6 +186,127 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 }
 
+/// Monthly check-in — a short update on symptoms only. Static facts (age, cycle
+/// history, family history…) carry over from the last full assessment, so this
+/// stays quick (~1 minute) and does not re-ask the onboarding questions.
+class CheckInScreen extends StatefulWidget {
+  final Store store;
+  const CheckInScreen({super.key, required this.store});
+  @override
+  State<CheckInScreen> createState() => _CheckInScreenState();
+}
+
+class _CheckInScreenState extends State<CheckInScreen> {
+  final _ctrl = <String, TextEditingController>{};
+  final _ans = <String, dynamic>{};
+  String _err = '';
+  bool _busy = false;
+
+  Store get s => widget.store;
+  Map<String, dynamic> get _base => s.lastAnswers ?? {};
+
+  /// [feature key, l10n label key, type] — type: sl = slider 0-10, yn = yes/no, num = number.
+  static const _fields = <List<dynamic>>[
+    ['Dysmenorrhea_Severity', 'periodPain', 'sl'],
+    ['Chronic_Pelvic_Pain_Severity', 'pelvicPain', 'sl'],
+    ['Dyspareunia', 'painDuringSex', 'yn'],
+    ['Painful_Bowel_Movements', 'painfulBowel', 'yn'],
+    ['Painful_Urination_Cyclic', 'painfulUrination', 'yn'],
+    ['Menstrual_Irregularity', 'irregular', 'yn'],
+    ['Heavy_Menstrual_Bleeding', 'heavyBleeding', 'yn'],
+    ['Fatigue', 'fatigueQ', 'yn'],
+    ['Bloating_Nausea', 'bloatingQ', 'yn'],
+    ['Missed_Work_School', 'missedWork', 'yn'],
+    ['Symptom_Duration_Months', 'monthsSymptoms', 'num', 0, 600],
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _ans.addAll(Map<String, dynamic>.from(_base));
+  }
+
+  @override
+  void dispose() {
+    for (final c in _ctrl.values) { c.dispose(); }
+    super.dispose();
+  }
+
+  TextEditingController _c(String k) =>
+      _ctrl.putIfAbsent(k, () => TextEditingController(text: _base[k]?.toString() ?? ''));
+
+  dynamic _val(List<dynamic> f) {
+    final k = f[0] as String, t = f[2] as String;
+    if (t == 'yn' || t == 'sl') return _ans[k] ?? _base[k];
+    final txt = _c(k).text.trim();
+    if (txt.isEmpty) return null;
+    return t == 'num' ? double.tryParse(txt) : txt;
+  }
+
+  Future<void> _submit() async {
+    for (final f in _fields) {
+      final l = S.t(f[1] as String), t = f[2] as String, v = _val(f);
+      if (t == 'sl' || t == 'yn') continue; // sliders/yes-no always have a value
+      if (v == null) { setState(() => _err = S.t('pleaseAnswer', {'f': l})); return; }
+      if (t == 'num') {
+        final vn = (v as num).toDouble();
+        if (vn < (f[3] as num) || vn > (f[4] as num)) {
+          setState(() => _err = S.t('between', {'f': l, 'a': '${f[3]}', 'b': '${f[4]}'})); return;
+        }
+      }
+    }
+    final merged = Map<String, dynamic>.from(_base);
+    for (final f in _fields) {
+      final k = f[0] as String, v = _val(f);
+      if (v != null) merged[k] = v;
+    }
+    setState(() { _busy = true; _err = ''; });
+    try {
+      await s.submitCheckin(merged);
+      if (mounted) s.go(Screen.result);
+    } on ApiError catch (e) {
+      setState(() => _err = e.message);
+    } on ApiOffline {
+      setState(() => _err = S.t('somethingWrong'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _field(List<dynamic> f) {
+    final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
+    return switch (t) {
+      'yn' => YesNo(label, value: (_ans[k] ?? _base[k]) as int?, onPick: (v) => setState(() => _ans[k] = v)),
+      'sl' => FHSlider(label, value: ((_ans[k] ?? _base[k]) as num?)?.toDouble() ?? 0, onChanged: (v) => setState(() => _ans[k] = v)),
+      'num' => FHInput(controller: _c(k), hint: label, keyboard: TextInputType.number),
+      _ => FHInput(controller: _c(k), hint: label),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        FHBack(inline: true, onTap: () => s.go(Screen.patientHome, d: -1)),
+        const Spacer(),
+        Text(S.t('monthlyCheckin'), style: const TextStyle(fontSize: 13, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+      ]),
+      const SizedBox(height: 10),
+      Text('🌸', style: const TextStyle(fontSize: 40)),
+      const SizedBox(height: 8),
+      Text(S.t('checkin'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 6),
+      Text(S.t('checkinSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.5, fontFamily: 'Poppins')),
+      const SizedBox(height: 22),
+      for (final f in _fields) _field(f),
+      SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
+      const SizedBox(height: 10),
+      FHButton(S.t('seeResult'), loading: _busy, onTap: _submit),
+      const SizedBox(height: 30),
+    ])));
+  }
+}
+
 /// Result screen — ring gauge, band card, drivers, disclaimers, PDF report.
 class ResultScreen extends StatelessWidget {
   final Store store;
@@ -198,8 +319,10 @@ class ResultScreen extends StatelessWidget {
     final info = bandInfo(band);
     final drivers = (a['drivers'] as List? ?? []).map((e) => '$e').toList();
     final proto = a['prototype'] == true, offline = a['offline'] == true;
-    return BurstOverlay(color: info.color, child: FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Align(alignment: Alignment.centerLeft, child: Text(S.t('yourResult'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white, fontFamily: 'Poppins'))),
+    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      FHBack(onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1)),
+      const SizedBox(height: 4),
+      Text(S.t('yourResult'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 10),
       Center(child: RingGauge(p, band)),
       const SizedBox(height: 16),
@@ -224,7 +347,7 @@ class ResultScreen extends StatelessWidget {
       const SizedBox(height: 10),
       FHButton(S.t('goDashboard'), onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1)),
       const SizedBox(height: 24),
-    ]))));
+    ])));
   }
 }
 
@@ -238,6 +361,7 @@ class PatientHomeScreen extends StatefulWidget {
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   Map<String, dynamic>? _me;
+  List<Map<String, dynamic>> _entries = [];
   bool _loading = true;
 
   @override
@@ -250,7 +374,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   Future<void> _load() async {
     try {
       final r = await widget.store.me();
-      if (mounted) setState(() { _me = r; _loading = false; });
+      List<Map<String, dynamic>> entries = [];
+      try {
+        entries = await widget.store.diary(days: 14);
+      } catch (_) {}
+      if (mounted) setState(() { _me = r; _entries = entries; _loading = false; });
     } catch (_) {
       if (mounted) { setState(() => _loading = false); widget.store.logout(); }
     }
@@ -261,14 +389,52 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     final s = widget.store;
     if (_loading) {
       return FHScaffold(child: Column(children: [
-        const FHSkeleton(height: 56, width: 180), const FHSkeleton(height: 230), const FHSkeleton(height: 110), const FHSkeleton(height: 110),
+        const FHSkeleton(height: 56, width: 180), const FHSkeleton(height: 110), const FHSkeleton(height: 230), const FHSkeleton(height: 140),
       ]));
     }
     final user = (_me?['user'] as Map?)?.cast<String, dynamic>() ?? s.user ?? {};
     final assessments = (_me?['assessments'] as List? ?? []).cast<Map>().map((e) => e.cast<String, dynamic>()).toList();
     final notes = (_me?['notes'] as List? ?? []).cast<Map>().map((e) => e.cast<String, dynamic>()).toList();
     final latest = assessments.isNotEmpty ? assessments.first : null;
+    final answers = latest != null ? ((latest['answers'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{}) : <String, dynamic>{};
+    widget.store.lastAnswers = (latest?['answers'] as Map?)?.cast<String, dynamic>();
     final name = (user['name']?.toString() ?? '?').split(' ').first;
+    final greeting = S.t('hello').replaceAll(',', '');
+
+    final cycleLength = ((double.tryParse('${answers['Cycle_Length_Days']}') ?? 28).round()).clamp(18, 60);
+    final lastPeriod = _lastBleedingDay();
+    final today = DateTime.now();
+    final todayOnly = DateTime(today.year, today.month, today.day);
+    final nextPeriod = lastPeriod?.add(Duration(days: cycleLength));
+    final daysUntil = nextPeriod != null
+        ? DateTime(nextPeriod.year, nextPeriod.month, nextPeriod.day).difference(todayOnly).inDays
+        : null;
+    final cycleDay = lastPeriod != null
+        ? ((todayOnly.difference(DateTime(lastPeriod.year, lastPeriod.month, lastPeriod.day)).inDays) % cycleLength) + 1
+        : null;
+    final cycleColor = cycleDay == null
+        ? kO
+        : cycleDay <= 5
+            ? const Color(0xFFF87171)
+            : cycleDay <= cycleLength - 14
+                ? kO
+                : cycleDay <= cycleLength - 12
+                    ? const Color(0xFFFBBF24)
+                    : const Color(0xFFA78BFA);
+
+    final tips = [S.t('tip1'), S.t('tip2'), S.t('tip3'), S.t('tip4'), S.t('tip5'), S.t('tip6'), S.t('tip7')];
+    final tip = tips[DateTime.now().day % tips.length];
+
+    final periodPain = (answers['Dysmenorrhea_Severity'] as num?)?.toDouble();
+    final pelvicPain = (answers['Chronic_Pelvic_Pain_Severity'] as num?)?.toDouble();
+    final symptoms = <({String label, String value, Color color})>[
+      if (periodPain != null) (label: S.t('periodPain'), value: '${periodPain.round()}/10', color: _severity(periodPain)),
+      if (pelvicPain != null) (label: S.t('pelvicPain'), value: '${pelvicPain.round()}/10', color: _severity(pelvicPain)),
+      if (answers['Fatigue'] != null) (label: S.t('fatigueQ'), value: _yes(answers['Fatigue']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Fatigue']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+      if (answers['Bloating_Nausea'] != null) (label: S.t('bloatingQ'), value: _yes(answers['Bloating_Nausea']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Bloating_Nausea']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+      if (answers['Heavy_Menstrual_Bleeding'] != null) (label: S.t('heavyBleeding'), value: _yes(answers['Heavy_Menstrual_Bleeding']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Heavy_Menstrual_Bleeding']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+      if (answers['Menstrual_Irregularity'] != null) (label: S.t('irregular'), value: _yes(answers['Menstrual_Irregularity']) ? S.t('yesLbl') : S.t('noLbl'), color: _yes(answers['Menstrual_Irregularity']) ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E)),
+    ];
 
     Widget noteCard(Map<String, dynamic> n) {
       final clinician = (n['clinician'] as Map?)?['name'] ?? 'Clinician';
@@ -284,17 +450,63 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(S.t('hello'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
-            Text('$name 👋', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-          ]),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const FHLogo(width: 24),
+              const SizedBox(width: 7),
+              Text(_dateText(today), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11, fontFamily: 'Poppins')),
+            ]),
+            const SizedBox(height: 4),
+            Text('$greeting, $name 👋', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+          ])),
           GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
         ]),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: FHQuickAction(emoji: '📝', title: S.t('logSymptoms'), subtitle: S.t('diarySub'), color: kR, onTap: () => s.go(Screen.diary))),
+          const SizedBox(width: 10),
+          Expanded(child: FHQuickAction(emoji: '🌙', title: S.t('cycle'), subtitle: S.t('cyclePrediction'), color: kO, onTap: () => s.go(Screen.cycle))),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: FHQuickAction(emoji: '📈', title: S.t('insights'), subtitle: S.t('insightsSub'), color: const Color(0xFFA78BFA), onTap: () => s.go(Screen.insights))),
+          const SizedBox(width: 10),
+          Expanded(child: FHQuickAction(emoji: '🤝', title: S.t('resources'), subtitle: S.t('resourcesSub'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.resources))),
+        ]),
+        FHSectionTitle(S.t('yourCycle'), action: S.t('viewCycle'), onAction: () => s.go(Screen.cycle)),
+        FHCard(onTap: () => s.go(Screen.cycle), child: Row(children: [
+          FHProgressRing(
+            value: cycleDay == null ? 0 : cycleDay / cycleLength,
+            top: cycleDay == null ? '—' : '$cycleDay',
+            bottom: S.t('cycleDay'),
+            color: cycleColor,
+            size: 92,
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              lastPeriod == null
+                  ? S.t('logPeriodD')
+                  : daysUntil == null
+                      ? S.t('cyclePrediction')
+                      : daysUntil > 0
+                          ? '${S.t('nextPeriod')} · ${S.t('nextPeriodIn', {'n': '$daysUntil'})}'
+                          : daysUntil == 0
+                              ? S.t('periodToday')
+                              : S.t('periodLate', {'n': '${-daysUntil}'}),
+              style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13, height: 1.5, fontFamily: 'Poppins'),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              FHPill(S.t('cycleLengthDays', {'n': '$cycleLength'}), color: kO),
+              if (cycleDay != null) FHPill(S.t('cycleDay') + ' $cycleDay', color: cycleColor),
+            ]),
+          ])),
+          const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+        ])),
+        FHSectionTitle(S.t('latestCheckin'), action: S.t('viewInsights'), onAction: () => s.go(Screen.insights)),
         if (latest != null)
           FHCard(padding: const EdgeInsets.symmetric(vertical: 20), child: Column(children: [
-            const Text('Latest check-in', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-            const SizedBox(height: 10),
             RingGauge((latest['probability'] as num?)?.toDouble() ?? 0, latest['band']?.toString() ?? 'low'),
             const SizedBox(height: 6),
             Text(fhDate(latest['createdAt']), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
@@ -307,16 +519,54 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             const SizedBox(height: 4),
             Text(S.t('firstCheckinD'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
             const SizedBox(height: 14),
-            FHButton(S.t('start'), onTap: () { s.answers = {}; s.quizStep = 1; s.go(Screen.quiz); }),
+            FHButton(S.t('start'), onTap: s.startCheckin),
           ])),
-        if (notes.isNotEmpty)
+        if (symptoms.isNotEmpty) ...[
+          FHSectionTitle(S.t('yourSymptoms'), action: S.t('seePatterns'), onAction: () => s.go(Screen.insights)),
+          FHCard(child: Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final x in symptoms) FHPill('${x.label}: ${x.value}', color: x.color),
+          ])),
+        ],
+        FHSectionTitle(S.t('healthTip')),
+        FHCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('💡', style: TextStyle(fontSize: 26)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(tip, style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, height: 1.6, fontFamily: 'Poppins'))),
+        ])),
+        if (_entries.isNotEmpty)
+          FHSectionTitle(S.t('recentActivity'), action: S.t('viewAll'), onAction: () => s.go(Screen.diary)),
+        if (_entries.isNotEmpty)
+          FHCard(child: Column(children: [
+            for (final e in _entries.take(3))
+              Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(fhDate(e['date']), style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+                Text([
+                  if (e['pain'] != null) '${S.t('painLevel')} ${e['pain']}/10',
+                  if ((e['bleeding']?.toString() ?? '').isNotEmpty && e['bleeding'] != 'none') _bleedLabel(e['bleeding']!.toString()),
+                ].join(' · '), style: const TextStyle(fontSize: 11, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+              ])),
+          ]))
+        else
           FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('From your clinician', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+            Text(S.t('noRecent'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+            const SizedBox(height: 12),
+            FHButton(S.t('logSymptoms'), onTap: () => s.go(Screen.diary)),
+          ])),
+        if (notes.isNotEmpty) ...[
+          FHSectionTitle(S.t('fromClinician')),
+          FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final n in notes) noteCard(n),
           ])),
+        ],
+        FHSectionTitle(S.t('exploreMore')),
+        FHCard(child: Wrap(spacing: 8, runSpacing: 8, children: [
+          _miniBtn('📚', S.t('openLearn'), () => s.go(Screen.learn)),
+          _miniBtn('🏥', S.t('findClinic'), () => s.go(Screen.clinics)),
+          _miniBtn('🤝', S.t('resources'), () => s.go(Screen.resources)),
+          _miniBtn('ℹ️', S.t('about'), () => s.go(Screen.about)),
+        ])),
+        FHSectionTitle(S.t('history')),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('history'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-          const SizedBox(height: 8),
           if (assessments.isEmpty) Text(S.t('noCheckins'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
           for (final x in assessments)
             Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -324,21 +574,34 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               FHPill('${bandInfo(x['band']?.toString() ?? 'low').label} · ${(((x['probability'] as num?) ?? 0) * 100).round()}%', color: bandInfo(x['band']?.toString() ?? 'low').color),
             ])),
         ])),
-        FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('careTips'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-          const SizedBox(height: 8),
-          Text('• ${S.t('tip1')}\n• ${S.t('tip2')}\n• ${S.t('tip3')}', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.7, fontFamily: 'Poppins')),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _miniBtn('📔', S.t('openDiary'), () => s.go(Screen.diary)),
-            _miniBtn('📚', S.t('openLearn'), () => s.go(Screen.learn)),
-            _miniBtn('🏥', S.t('findClinic'), () => s.go(Screen.clinics)),
-          ]),
-        ])),
       ])),
       Positioned(left: 14, right: 14, bottom: 0,
           child: FHNav(selected: 0, clinician: false, store: s)),
     ]));
+  }
+
+  String _dateText(DateTime d) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${days[d.weekday - 1]}, ${d.day} ${months[d.month - 1]}';
+  }
+
+  DateTime? _lastBleedingDay() {
+    final dates = _entries
+        .where((e) => ['light', 'medium', 'heavy', 'spotting'].contains('${e['bleeding']}'))
+        .map((e) => DateTime.tryParse('${e['date']}'))
+        .whereType<DateTime>()
+        .toList()
+      ..sort();
+    return dates.isEmpty ? null : dates.last;
+  }
+
+  Color _severity(num v) => v >= 7 ? const Color(0xFFF87171) : v >= 4 ? const Color(0xFFFBBF24) : const Color(0xFF3ECF8E);
+  bool _yes(dynamic v) => v == 1 || v == true || v == '1';
+
+  String _bleedLabel(String v) {
+    const keys = {'spotting': 'bleedSpotting', 'light': 'bleedLight', 'medium': 'bleedMedium', 'heavy': 'bleedHeavy'};
+    return S.t(keys[v] ?? 'bleeding');
   }
 
   Widget _miniBtn(String icon, String label, VoidCallback onTap) => GestureDetector(
@@ -404,7 +667,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Widget build(BuildContext context) {
     final s = widget.store;
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => s.go(Screen.patientHome, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
       const SizedBox(height: 20),
       Text(S.t('diaryTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
@@ -491,32 +754,98 @@ class LearnScreen extends StatefulWidget {
 }
 
 class _LearnScreenState extends State<LearnScreen> {
-  int? _open;
+  String? _open;
+  String _q = '';
+  String _cat = '';
 
-  static const _articles = [
-    ('whatIs', 'whatIsD'), ('symptomsT', 'symptomsD'), ('whenSee', 'whenSeeD'), ('managing', 'managingD'),
+  static const _cats = {
+    '': 'learnAll',
+    'basics': 'learnBasics',
+    'daily': 'learnDaily',
+    'treatment': 'learnTreatment',
+    'support': 'learnSupport',
+  };
+
+  static const _articles = <Map<String, String>>[
+    {'title': 'whatIs', 'body': 'whatIsD', 'cat': 'basics', 'emoji': '🌸'},
+    {'title': 'symptomsT', 'body': 'symptomsD', 'cat': 'basics', 'emoji': '🔍'},
+    {'title': 'cycleBasics', 'body': 'cycleBasicsD', 'cat': 'basics', 'emoji': '🌙'},
+    {'title': 'myths', 'body': 'mythsD', 'cat': 'basics', 'emoji': '💭'},
+    {'title': 'painToolkit', 'body': 'painToolkitD', 'cat': 'daily', 'emoji': '🔥'},
+    {'title': 'nutrition', 'body': 'nutritionD', 'cat': 'daily', 'emoji': '🥗'},
+    {'title': 'workSchool', 'body': 'workSchoolD', 'cat': 'daily', 'emoji': '💼'},
+    {'title': 'managing', 'body': 'managingD', 'cat': 'treatment', 'emoji': '🧰'},
+    {'title': 'doctorVisit', 'body': 'doctorVisitD', 'cat': 'treatment', 'emoji': '🩺'},
+    {'title': 'whenSee', 'body': 'whenSeeD', 'cat': 'treatment', 'emoji': '🚩'},
+    {'title': 'fertility', 'body': 'fertilityD', 'cat': 'support', 'emoji': '🌱'},
+    {'title': 'supportArticle', 'body': 'supportArticleD', 'cat': 'support', 'emoji': '🤝'},
   ];
 
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
+    final q = _q.toLowerCase();
+    final items = _articles.where((a) {
+      final matchQ = q.isEmpty ||
+          S.t(a['title']!).toLowerCase().contains(q) ||
+          S.t(a['body']!).toLowerCase().contains(q);
+      final matchC = _cat.isEmpty || a['cat'] == _cat;
+      return matchQ && matchC;
+    }).toList();
+
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => s.go(Screen.patientHome, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
-      const SizedBox(height: 20),
+      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+      const SizedBox(height: 4),
       Text(S.t('learnTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-      const SizedBox(height: 16),
+      const SizedBox(height: 4),
+      Text(S.t('learnSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+      const SizedBox(height: 14),
+      FHInput(hint: S.t('learnSearch'), onChanged: (v) => setState(() => _q = v)),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final e in _cats.entries)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => setState(() => _cat = e.key),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: _cat == e.key ? const LinearGradient(colors: [kR, kO]) : null,
+                    color: _cat == e.key ? null : const Color(0x1FFFFFFF),
+                    border: Border.all(color: _cat == e.key ? Colors.transparent : const Color(0x2EFFFFFF)),
+                  ),
+                  child: Text(S.t(e.value), style: const TextStyle(fontSize: 12, color: Colors.white, fontFamily: 'Poppins')),
+                ),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 8),
       Expanded(child: ListView(children: [
-        for (var i = 0; i < _articles.length; i++)
-          FHCard(onTap: () => setState(() => _open = _open == i ? null : i), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(S.t(_articles[i].$1), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
-              Icon(_open == i ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Center(child: Text(S.t('noResults'), style: const TextStyle(color: Color(0xB3FFFFFF), fontFamily: 'Poppins'))),
+          ),
+        for (final a in items)
+          FHCard(
+            onTap: () => setState(() => _open = _open == a['title'] ? null : a['title']),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(a['emoji']!, style: const TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(S.t(a['title']!), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
+                Icon(_open == a['title'] ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
+              ]),
+              if (_open == a['title']) ...[
+                const SizedBox(height: 10),
+                Text(S.t(a['body']!), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.7, fontFamily: 'Poppins')),
+              ],
             ]),
-            if (_open == i) ...[
-              const SizedBox(height: 10),
-              Text(S.t(_articles[i].$2), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.7, fontFamily: 'Poppins')),
-            ],
-          ])),
+          ),
         const SizedBox(height: 30),
       ])),
     ]));
@@ -530,7 +859,7 @@ class ClinicsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      GestureDetector(onTap: () => store.go(Screen.patientHome, d: -1), child: Text(S.t('back'), style: const TextStyle(color: kO, fontFamily: 'Poppins'))),
+      FHBack(onTap: () => store.go(Screen.patientHome, d: -1)),
       const SizedBox(height: 20),
       Text(S.t('clinicsTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 16),

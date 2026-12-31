@@ -4,12 +4,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'l10n.dart';
 import 'store.dart';
 
-const Color kR = Color(0xFFFF5D8F);
-const Color kO = Color(0xFFFFB07C);
-const Color kBg = Color(0xFF1A0A26);
-const Color kTop = Color(0xFF2D1240);
-const Color kMid = Color(0xFF5B2A76);
-const Color kBot = Color(0xFFA1457F);
+const Color kR = Color(0xFFE5608C);
+const Color kO = Color(0xFFF0A97E);
+const Color kBg = Color(0xFF171019);
+const Color kTop = Color(0xFF1F1520);
+const Color kMid = Color(0xFF2B1B2A);
+const Color kBot = Color(0xFF3A2233);
 
 LinearGradient get kBgGradient => const LinearGradient(
     begin: Alignment.topLeft, end: Alignment.bottomRight,
@@ -17,8 +17,8 @@ LinearGradient get kBgGradient => const LinearGradient(
 
 /// Band metadata: (labelKey resolved via S.t, color, descriptionKey).
 ({String label, Color color, String desc}) bandInfo(String band) => switch (band) {
-      'high' => (label: S.t('higherRisk'), color: const Color(0xFFFF5D8F), desc: S.t('higherRiskD')),
-      'moderate' => (label: S.t('moderateRisk'), color: const Color(0xFFFFB020), desc: S.t('moderateRiskD')),
+      'high' => (label: S.t('higherRisk'), color: const Color(0xFFF87171), desc: S.t('higherRiskD')),
+      'moderate' => (label: S.t('moderateRisk'), color: const Color(0xFFFBBF24), desc: S.t('moderateRiskD')),
       _ => (label: S.t('lowerRisk'), color: const Color(0xFF3ECF8E), desc: S.t('lowerRiskD')),
     };
 
@@ -26,7 +26,7 @@ class FHScaffold extends StatefulWidget {
   final Widget child;
   final bool particles;
   final VoidCallback? onBurst;
-  const FHScaffold({super.key, required this.child, this.particles = true, this.onBurst});
+  const FHScaffold({super.key, required this.child, this.particles = false, this.onBurst});
 
   @override
   State<FHScaffold> createState() => FHScaffoldState();
@@ -48,18 +48,22 @@ class FHScaffoldState extends State<FHScaffold> with SingleTickerProviderStateMi
           final t = _c.value * 2 * math.pi;
           return Stack(children: [
             Positioned(top: -80 + 20 * math.sin(t), left: -60 + 14 * math.cos(t),
-                child: _blob(280, const Color(0x66FF5D8F))),
+                child: _blob(280, const Color(0x5CE5608C))),
             Positioned(top: 120 + 18 * math.cos(t * .7), right: -90 + 12 * math.sin(t * .8),
-                child: _blob(300, const Color(0x667B5CFF))),
+                child: _blob(300, const Color(0x5C9B7BC7))),
             Positioned(bottom: -100 + 16 * math.sin(t * .9 + 2), left: 40 + 10 * math.cos(t),
-                child: _blob(280, const Color(0x55FFB07C))),
+                child: _blob(280, const Color(0x55F0A97E))),
           ]);
         }),
         Positioned.fill(child: Container(decoration: BoxDecoration(gradient: kBgGradient))),
-        // main gradient content
+        // main gradient content — pinned to the top so back buttons and step
+        // bars always sit at the top-left of the screen.
         SafeArea(child: LayoutBuilder(builder: (context, c) {
           final content = Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: widget.child);
-          return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430), child: content));
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430), child: content),
+          );
         })),
         if (widget.particles) const Positioned.fill(child: IgnorePointer(child: _ParticleField())),
       ]),
@@ -158,7 +162,7 @@ class _BurstOverlayState extends State<BurstOverlay> with SingleTickerProviderSt
     _parts = List.generate(90, (_) {
       final a = rnd.nextDouble() * 2 * math.pi, s = rnd.nextDouble() * 7 + 2;
       return _B(math.cos(a) * s, math.sin(a) * s - 3, rnd.nextDouble() * 3 + 1.4, rnd.nextDouble() * 6.3,
-          rnd.nextDouble() < .33 ? widget.color : (rnd.nextDouble() < .5 ? const Color(0xFFFFB07C) : Colors.white));
+          rnd.nextDouble() < .33 ? widget.color : (rnd.nextDouble() < .5 ? kO : Colors.white));
     });
     _c.forward();
   }
@@ -202,6 +206,253 @@ class _BurstPainter extends CustomPainter {
 }
 
 // ---------- basic components ----------
+/// Top-left back control. A large, clearly visible arrow in a soft pill so it
+/// reads instantly on every screen, and can be dropped into a Row with [inline].
+class FHBack extends StatelessWidget {
+  final VoidCallback onTap;
+  final String? label;
+  final bool inline;
+  const FHBack({super.key, required this.onTap, this.label, this.inline = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final button = GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 6, left: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.arrow_back_rounded, size: 20, color: kO),
+          const SizedBox(width: 6),
+          Text(label ?? S.t('backShort'),
+              style: const TextStyle(color: kO, fontSize: 13.5, fontWeight: FontWeight.w500, fontFamily: 'Poppins')),
+        ]),
+      ),
+    );
+    return inline ? button : Align(alignment: Alignment.topLeft, child: button);
+  }
+}
+
+/// Section heading used by the richer dashboard and insight screens.
+class FHSectionTitle extends StatelessWidget {
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  const FHSectionTitle(this.title, {super.key, this.action, this.onAction});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 10),
+        child: Row(children: [
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
+          if (action != null && onAction != null) ... [
+            const SizedBox(width: 10),
+            Flexible(
+              child: GestureDetector(
+                onTap: onAction,
+                child: Text(action!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: kO, fontFamily: 'Poppins')),
+              ),
+            ),
+          ],
+        ]),
+      );
+}
+
+/// Small rounded icon + title + subtitle tile, used for quick actions.
+class FHQuickAction extends StatelessWidget {
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+  const FHQuickAction({super.key, required this.emoji, required this.title, required this.subtitle, required this.color, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0x1FFFFFFF),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0x1FFFFFFF)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(color: color.withOpacity(.18), borderRadius: BorderRadius.circular(12)),
+              child: Center(child: Text(emoji, style: const TextStyle(fontSize: 20))),
+            ),
+            const SizedBox(height: 10),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white, fontFamily: 'Poppins')),
+            const SizedBox(height: 2),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5, color: Color(0x99FFFFFF), height: 1.35, fontFamily: 'Poppins')),
+          ]),
+        ),
+      );
+}
+
+/// Compact stat tile for insights.
+class FHStatTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String emoji;
+  final Color color;
+  const FHStatTile({super.key, required this.label, required this.value, required this.emoji, this.color = kO});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1AFFFFFF))),
+        child: Column(children: [
+          Text(emoji, style: const TextStyle(fontSize: 18)),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: color, fontFamily: 'Poppins')),
+          const SizedBox(height: 2),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+        ]),
+      );
+}
+
+/// Horizontal progress bar used for symptom severity.
+class FHSeverityBar extends StatelessWidget {
+  final String label;
+  final double value; // 0..1
+  final Color color;
+  final String? trailing;
+  const FHSeverityBar({super.key, required this.label, required this.value, required this.color, this.trailing});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+            Text(trailing ?? '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color, fontFamily: 'Poppins')),
+          ]),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              minHeight: 8,
+              value: value.clamp(0.0, 1.0),
+              backgroundColor: const Color(0x1AFFFFFF),
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Minimal sparkline (no external chart package).
+class FHSparkline extends StatelessWidget {
+  final List<double> values;
+  final Color color;
+  final double height, width;
+  const FHSparkline(this.values, {super.key, required this.color, this.height = 42, this.width = double.infinity});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width == double.infinity ? null : width,
+        height: height,
+        child: CustomPaint(painter: _SparkPainter(values, color)),
+      );
+}
+
+class _SparkPainter extends CustomPainter {
+  final List<double> v; final Color c;
+  _SparkPainter(this.v, this.c);
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (v.length < 2) return;
+    final min = v.reduce(math.min), max = v.reduce(math.max), r = (max - min).abs() < 0.001 ? 1.0 : max - min;
+    final path = Path();
+    for (var i = 0; i < v.length; i++) {
+      final x = (i / (v.length - 1)) * size.width;
+      final y = size.height - 4 - ((v[i] - min) / r) * (size.height - 8);
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(fill, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [c.withOpacity(.28), c.withOpacity(0)]).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()..color = c..style = PaintingStyle.stroke..strokeWidth = 2.2..strokeCap = StrokeCap.round);
+    final last = v.last;
+    final ly = size.height - 4 - ((last - min) / r) * (size.height - 8);
+    canvas.drawCircle(Offset(size.width, ly), 3.5, Paint()..color = c);
+  }
+  @override
+  bool shouldRepaint(covariant _SparkPainter old) => old.v != v || old.c != c;
+}
+
+/// Circular progress ring with a centre label — used by the cycle tracker.
+class FHProgressRing extends StatelessWidget {
+  final double value; // 0..1
+  final String top;
+  final String bottom;
+  final Color color;
+  final double size;
+  const FHProgressRing({super.key, required this.value, required this.top, required this.bottom, this.color = kR, this.size = 170});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: Stack(alignment: Alignment.center, children: [
+        SizedBox(
+          width: size, height: size,
+          child: CircularProgressIndicator(
+            value: value.clamp(0.0, 1.0),
+            strokeWidth: 12,
+            backgroundColor: const Color(0x1FFFFFFF),
+            valueColor: AlwaysStoppedAnimation(color),
+            strokeCap: StrokeCap.round,
+          ),
+        ),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(top, style: TextStyle(fontSize: size < 120 ? 22 : 30, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+          Text(bottom, style: TextStyle(fontSize: size < 120 ? 9 : 11.5, color: const Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+        ]),
+      ]));
+}
+
+/// Seven-day pain strip used by the home screen and insights.
+class FHWeekStrip extends StatelessWidget {
+  final Map<String, double?> painByDay; // yyyy-mm-dd -> pain (null = no entry)
+  final List<DateTime> days;
+  const FHWeekStrip({super.key, required this.painByDay, required this.days});
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return Row(
+      children: [
+        for (var i = 0; i < days.length; i++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Column(children: [
+                Container(
+                  height: 54,
+                  alignment: Alignment.bottomCenter,
+                  decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(8)),
+                  child: FractionallySizedBox(
+                    heightFactor: (painByDay[_key(days[i])] ?? 0) / 10,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        gradient: const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [kR, kO]),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('${days[i].day}', style: const TextStyle(fontSize: 9, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+                Text(labels[i], style: const TextStyle(fontSize: 9, color: Color(0x66FFFFFF), fontFamily: 'Poppins')),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
+  String _key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
 class FHButton extends StatelessWidget {
   final String text; final VoidCallback? onTap; final Color? bg; final bool loading;
   const FHButton(this.text, {super.key, this.onTap, this.bg, this.loading = false});
@@ -245,10 +496,16 @@ class FHCard extends StatelessWidget {
   }
 }
 
-class FHInput extends StatelessWidget {
+class FHInput extends StatefulWidget {
   final TextEditingController? controller; final String? hint; final bool obscure; final TextInputType? keyboard;
   final ValueChanged<String>? onChanged; final Widget? suffix; final int maxLines;
   const FHInput({super.key, this.controller, this.hint, this.obscure = false, this.keyboard, this.onChanged, this.suffix, this.maxLines = 1});
+  @override
+  State<FHInput> createState() => _FHInputState();
+}
+
+class _FHInputState extends State<FHInput> {
+  bool _show = false;
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -257,13 +514,17 @@ class FHInput extends StatelessWidget {
         color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0x2EFFFFFF))),
       child: TextField(
-        controller: controller, obscureText: obscure, keyboardType: keyboard, onChanged: onChanged,
-        maxLines: maxLines,
+        controller: widget.controller, obscureText: widget.obscure && !_show, keyboardType: widget.keyboard, onChanged: widget.onChanged,
+        maxLines: widget.maxLines,
         style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
         decoration: InputDecoration(
-          hintText: hint, hintStyle: const TextStyle(color: Color(0x80FFFFFF)),
+          hintText: widget.hint, hintStyle: const TextStyle(color: Color(0x80FFFFFF)),
           border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          suffixIcon: suffix,
+          suffixIcon: widget.obscure
+              ? IconButton(
+                  icon: Icon(_show ? Icons.visibility_off : Icons.visibility, size: 20, color: const Color(0x80FFFFFF)),
+                  onPressed: () => setState(() => _show = !_show))
+              : widget.suffix,
         ),
       ),
     );
@@ -361,11 +622,13 @@ class FHNav extends StatelessWidget {
            ('🧑‍⚕️', S.t('patients'), () => store.go(Screen.patients)),
            ('👤', S.t('profile'), () => store.go(Screen.profile))]
         : [('🏠', S.t('home'), () => store.go(Screen.patientHome, d: -1)),
-           ('✨', S.t('checkin'), () { store.answers = {}; store.quizStep = 1; store.go(Screen.quiz); }),
+           ('🌙', S.t('cycle'), () => store.go(Screen.cycle)),
+           ('✨', S.t('checkin'), store.startCheckin),
+           ('📈', S.t('insights'), () => store.go(Screen.insights)),
            ('👤', S.t('profile'), () => store.go(Screen.profile))];
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: const Color(0xD92D1240), borderRadius: BorderRadius.circular(28),
         border: Border.all(color: const Color(0x22FFFFFF)),
@@ -376,14 +639,15 @@ class FHNav extends StatelessWidget {
             onTap: items[i].$3,
             child: AnimatedContainer(duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutBack,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 gradient: i == selected ? const LinearGradient(colors: [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight) : null),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(items[i].$1, style: const TextStyle(fontSize: 20)),
-                const SizedBox(height: 2),
-                Text(items[i].$2, style: TextStyle(fontSize: 11, color: i == selected ? Colors.white : const Color(0x99FFFFFF), fontFamily: 'Poppins')),
+                Text(items[i].$1, style: const TextStyle(fontSize: 18)),
+                const SizedBox(height: 1),
+                Text(items[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: clinician ? 11 : 9.5, color: i == selected ? Colors.white : const Color(0x99FFFFFF), fontFamily: 'Poppins')),
               ]),
             ),
           )),
@@ -491,7 +755,7 @@ class FHSelect extends StatelessWidget {
       decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0x2EFFFFFF))),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-        value: value, isExpanded: true, dropdownColor: const Color(0xFF2D1240),
+        value: value, isExpanded: true, dropdownColor: const Color(0xFF1E293B),
         hint: Text(hint ?? '', style: const TextStyle(color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
         style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
         icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70),
@@ -506,7 +770,7 @@ class FHSelect extends StatelessWidget {
 class FHLogo extends StatelessWidget {
   final double width;
   const FHLogo({super.key, this.width = 110});
-  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb07c"/><stop offset="1" stop-color="#ff5d8f"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#ffffff14" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
+  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a97e"/><stop offset="1" stop-color="#e5608c"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#ffffff14" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
   @override
   Widget build(BuildContext context) => SvgPicture.string(svg, width: width, height: width);
 }
