@@ -220,14 +220,9 @@ class FHBack extends StatelessWidget {
     final button = GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 6, left: 4),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.arrow_back_rounded, size: 20, color: kO),
-          const SizedBox(width: 6),
-          Text(label ?? S.t('backShort'),
-              style: const TextStyle(color: kO, fontSize: 13.5, fontWeight: FontWeight.w500, fontFamily: 'Poppins')),
-        ]),
+      child: const Padding(
+        padding: EdgeInsets.only(top: 10, bottom: 8, left: 4, right: 10),
+        child: Icon(Icons.arrow_back_rounded, size: 22, color: kO),
       ),
     );
     return inline ? button : Align(alignment: Alignment.topLeft, child: button);
@@ -406,10 +401,16 @@ class FHProgressRing extends StatelessWidget {
             strokeCap: StrokeCap.round,
           ),
         ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(top, style: TextStyle(fontSize: size < 120 ? 22 : 30, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-          Text(bottom, style: TextStyle(fontSize: size < 120 ? 9 : 11.5, color: const Color(0xB3FFFFFF), fontFamily: 'Poppins')),
-        ]),
+        SizedBox(
+          width: size - 44, height: size - 44,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(top, style: TextStyle(fontSize: size < 120 ? 22 : 30, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+              Text(bottom, style: TextStyle(fontSize: size < 120 ? 9 : 11.5, color: const Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+            ]),
+          ),
+        ),
       ]));
 }
 
@@ -619,14 +620,14 @@ class FHNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = clinician
-        ? [('📊', S.t('overview'), () => store.go(Screen.clinicianHome)),
-           ('🧑‍⚕️', S.t('patients'), () => store.go(Screen.patients)),
-           ('👤', S.t('profile'), () => store.go(Screen.profile))]
-        : [('🏠', S.t('home'), () => store.go(Screen.patientHome, d: -1)),
-           ('🌙', S.t('cycle'), () => store.go(Screen.cycle)),
+        ? [('📊', S.t('overview'), () => store.go(Screen.clinicianHome, tab: true)),
+           ('🧑‍⚕️', S.t('patients'), () => store.go(Screen.patients, tab: true)),
+           ('👤', S.t('profile'), () => store.go(Screen.profile, tab: true))]
+        : [('🏠', S.t('home'), () => store.go(Screen.patientHome, d: -1, tab: true)),
+           ('🌙', S.t('cycle'), () => store.go(Screen.cycle, tab: true)),
            ('✨', S.t('checkin'), store.startCheckin),
-           ('📈', S.t('insights'), () => store.go(Screen.insights)),
-           ('👤', S.t('profile'), () => store.go(Screen.profile))];
+           ('📈', S.t('insights'), () => store.go(Screen.insights, tab: true)),
+           ('👤', S.t('profile'), () => store.go(Screen.profile, tab: true))];
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
       padding: const EdgeInsets.all(6),

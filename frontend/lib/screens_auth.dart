@@ -231,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ]),
       const SizedBox(height: 14),
       Row(children: [
-        Expanded(child: _SocialBtn(icon: Icons.g_mobiledata, label: 'Google', onTap: _busy ? null : _google)),
+        Expanded(child: _SocialBtn(icon: null, label: 'Google', google: true, onTap: _busy ? null : _google)),
         if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS) ...[
           const SizedBox(width: 10),
           Expanded(child: _SocialBtn(icon: Icons.apple, label: 'Apple', onTap: _busy ? null : _apple)),
@@ -413,17 +413,51 @@ class _ClinRegScreenState extends State<ClinRegScreen> {
 }
 
 class _SocialBtn extends StatelessWidget {
-  final IconData icon; final String label; final VoidCallback? onTap;
-  const _SocialBtn({required this.icon, required this.label, this.onTap});
+  final IconData? icon; final String label; final VoidCallback? onTap; final bool google;
+  const _SocialBtn({this.icon, required this.label, this.onTap, this.google = false});
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: Container(
       height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: Colors.white, size: 22), const SizedBox(width: 8),
+        if (google) const _GoogleG(size: 20) else Icon(icon, color: Colors.white, size: 20),
+        const SizedBox(width: 8),
         Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFamily: 'Poppins')),
       ]),
     ),
   );
+}
+
+/// Official-style multicolor Google "G" mark.
+class _GoogleG extends StatelessWidget {
+  final double size;
+  const _GoogleG({this.size = 20});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _GoogleGPainter()));
+}
+
+class _GoogleGPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final blue = Paint()..color = const Color(0xFF4285F4)..style = PaintingStyle.stroke..strokeWidth = r * .22;
+    final green = Paint()..color = const Color(0xFF34A853)..style = PaintingStyle.stroke..strokeWidth = r * .22;
+    final yellow = Paint()..color = const Color(0xFFFBBC05)..style = PaintingStyle.stroke..strokeWidth = r * .22;
+    final red = Paint()..color = const Color(0xFFEA4335)..style = PaintingStyle.stroke..strokeWidth = r * .22;
+    final bar = Paint()..color = const Color(0xFF4285F4);
+    // blue top-left arc
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r * .78), -2.4, 1.5, false, blue);
+    // green right arc
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r * .78), -0.9, 1.5, false, green);
+    // yellow bottom arc
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r * .78), 0.6, 1.5, false, yellow);
+    // red left arc
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r * .78), 2.1, 1.5, false, red);
+    // blue horizontal bar
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(c.dx + r * .1, c.dy), width: r * .85, height: r * .24), Radius.circular(r * .12)), bar);
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

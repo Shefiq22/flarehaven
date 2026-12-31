@@ -100,7 +100,7 @@ class _CycleScreenState extends State<CycleScreen> {
     final s = widget.store;
     if (_loading) {
       return FHScaffold(child: Column(children: [
-        FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patientHome)),
         const SizedBox(height: 10),
         const FHSkeleton(height: 56, width: 190),
         const FHSkeleton(height: 260),
@@ -167,7 +167,7 @@ class _CycleScreenState extends State<CycleScreen> {
 
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patientHome)),
         const SizedBox(height: 4),
         Text(S.t('cycleToday'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
         const SizedBox(height: 4),
@@ -317,7 +317,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final s = widget.store;
     if (_loading) {
       return FHScaffold(child: Column(children: [
-        FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patientHome)),
         const SizedBox(height: 10),
         const FHSkeleton(height: 56, width: 210),
         const FHSkeleton(height: 150),
@@ -376,7 +376,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patientHome)),
         const SizedBox(height: 4),
         Text(S.t('insightsTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
         const SizedBox(height: 4),
@@ -495,7 +495,7 @@ class ResourcesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => store.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => store.backOr(Screen.patientHome)),
       const SizedBox(height: 4),
       Text(S.t('resourcesTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
@@ -533,28 +533,12 @@ class ResourcesScreen extends StatelessWidget {
         Text('• ${S.t('selfCare1')}\n• ${S.t('selfCare2')}\n• ${S.t('selfCare3')}\n• ${S.t('selfCare4')}\n• ${S.t('selfCare5')}',
             style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, height: 1.7, fontFamily: 'Poppins')),
       ])),
-      FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(S.t('exploreMore'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-        const SizedBox(height: 8),
-        _link('📚', S.t('learnTitle'), () => store.go(Screen.learn)),
-        _link('🏥', S.t('clinicsTitle'), () => store.go(Screen.clinics)),
-        _link('ℹ️', S.t('aboutTitle'), () => store.go(Screen.about)),
-        _link('📔', S.t('diaryTitle'), () => store.go(Screen.diary)),
-      ])),
       FHButton(S.t('copyInvite'), bg: const Color(0x1FFFFFFF), onTap: _copyInvite),
       const SizedBox(height: 30),
     ])));
   }
 
-  Widget _link(String icon, String label, VoidCallback onTap) => GestureDetector(
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
-          Text(icon, style: const TextStyle(fontSize: 18)),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 14, color: Colors.white, fontFamily: 'Poppins'))),
-          const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
-        ])),
-      );
+
 }
 
 // ---------------------------------------------------------------------------
@@ -566,7 +550,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(children: [
-      Align(alignment: Alignment.topLeft, child: FHBack(onTap: () => store.go(Screen.profile, d: -1))),
+      Align(alignment: Alignment.topLeft, child: FHBack(onTap: () => store.backOr(Screen.patientHome))),
       const SizedBox(height: 8),
       const FHLogo(width: 76),
       const SizedBox(height: 12),

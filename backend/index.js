@@ -223,33 +223,69 @@ app.get('/api/clinician/export.csv', clin, w(async (req, res) => {
 // Low-resource clinic finder: public & safety-net hospitals per Nigerian state.
 // Names are real public institutions; precise locations are resolved via maps search.
 const CLINIC_DIRECTORY = [
-  ['Lagos', 'Lagos University Teaching Hospital (LUTH)', 'Lagos Island'], ['Lagos', 'Lagos State University Teaching Hospital (LASUTH)', 'Ikeja'],
-  ['Ogun', 'Olabisi Onabanjo University Teaching Hospital', 'Sagamu'], ['Oyo', 'University College Hospital (UCH)', 'Ibadan'],
-  ['Osun', 'Obafemi Awolowo University Teaching Hospital', 'Ile-Ife'], ['Ondo', 'Federal Medical Centre, Owo', 'Owo'],
-  ['Ekiti', 'Federal Teaching Hospital, Ado-Ekiti', 'Ado-Ekiti'], ['Kwara', 'University of Ilorin Teaching Hospital', 'Ilorin'],
-  ['Kogi', 'Federal Medical Centre, Lokja', 'Lokja'], ['Benue', 'Benue State University Teaching Hospital', 'Makurdi'],
-  ['Nasarawa', 'Nasarawa State University Teaching Hospital', 'Lafia'], ['Niger', 'Federal Medical Centre, Bida', 'Bida'],
-  ['Kwara', 'General Hospital, Ilorin', 'Ilorin'], ['Abia', 'Federal Medical Centre, Umuahia', 'Umuahia'],
-  ['Imo', 'Federal Medical Centre, Owerri', 'Owerri'], ['Anambra', 'Nnamdi Azikiwe University Teaching Hospital', 'Nnewi'],
-  ['Enugu', 'University of Nigeria Teaching Hospital', 'Enugu'], ['Ebonyi', 'Federal Teaching Hospital, Abakaliki', 'Abakaliki'],
-  ['Cross River', 'University of Calabar Teaching Hospital', 'Calabar'], ['Akwa Ibom', 'University of Uyo Teaching Hospital', 'Uyo'],
-  ['Rivers', 'University of Port Harcourt Teaching Hospital', 'Port Harcourt'], ['Bayelsa', 'Federal Medical Centre, Yenagoa', 'Yenagoa'],
-  ['Delta', 'Federal Medical Centre, Asaba', 'Asaba'], ['Edo', 'University of Benin Teaching Hospital (UBTH)', 'Benin City'],
-  ['Delta', 'Delta State University Teaching Hospital', 'Abraka'], ['Lagos', 'Lagos Mainland Hospital', 'Yaba'],
-  ['FCT', 'National Hospital, Abuja', 'Abuja'], ['FCT', 'University of Abuja Teaching Hospital', 'Gwagwalada'],
-  ['Kaduna', 'Ahmadu Bello University Teaching Hospital', 'Zaria'], ['Kano', 'Aminu Kano Teaching Hospital', 'Kano'],
-  ['Katsina', 'Federal Medical Centre, Katsina', 'Katsina'], ['Jigawa', 'Federal Medical Centre, Dutse', 'Dutse'],
-  ['Kebbi', 'Federal Medical Centre, Birnin Kebbi', 'Birnin Kebbi'], ['Sokoto', 'Usmanu Danfodiyo University Teaching Hospital', 'Sokoto'],
-  ['Zamfara', 'Federal Medical Centre, Gusau', 'Gusau'], ['Borno', 'University of Maiduguri Teaching Hospital', 'Maiduguri'],
-  ['Yobe', 'Federal Medical Centre, Damaturu', 'Damaturu'], ['Gombe', 'Federal Medical Centre, Gombe', 'Gombe'],
-  ['Adamawa', 'Federal Medical Centre, Yola', 'Yola'], ['Taraba', 'Federal Medical Centre, Jalingo', 'Jalingo'],
-  ['Plateau', 'Jos University Teaching Hospital', 'Jos'], ['Niger', 'General Hospital, Minna', 'Minna'],
-  ['Oyo', 'Ring Road State Hospital', 'Ibadan'], ['Lagos', 'Lagos Island Maternity Hospital', 'Lagos Island'],
+  ['Lagos', 'Lagos University Teaching Hospital (LUTH)', 'Lagos Island', 6.5146557, 3.4907375],
+  ['Lagos', 'Lagos State University Teaching Hospital (LASUTH)', 'Ikeja', 6.601627, 3.3515981],
+  ['Ogun', 'Olabisi Onabanjo University Teaching Hospital', 'Sagamu', 6.8477165, 3.6440551],
+  ['Oyo', 'University College Hospital (UCH)', 'Ibadan', 7.4028275, 3.9037086],
+  ['Osun', 'Obafemi Awolowo University Teaching Hospital', 'Ile-Ife', 7.482824, 4.5604451],
+  ['Ondo', 'Federal Medical Centre, Owo', 'Owo', 7.1962012, 5.5868016],
+  ['Ekiti', 'Federal Teaching Hospital, Ado-Ekiti', 'Ado-Ekiti', 7.6232482, 5.22274],
+  ['Kwara', 'University of Ilorin Teaching Hospital', 'Ilorin', 8.4796532, 4.5320177],
+  ['Kogi', 'Federal Medical Centre, Lokja', 'Lokja'],
+  ['Benue', 'Benue State University Teaching Hospital', 'Makurdi', 7.7261943, 8.5689914],
+  ['Nasarawa', 'Nasarawa State University Teaching Hospital', 'Lafia', 8.4960459, 8.5147636],
+  ['Niger', 'Federal Medical Centre, Bida', 'Bida', 9.083333, 6.016667],
+  ['Kwara', 'General Hospital, Ilorin', 'Ilorin', 8.4790301, 4.5341335],
+  ['Abia', 'Federal Medical Centre, Umuahia', 'Umuahia', 5.5168074, 7.5007381],
+  ['Imo', 'Federal Medical Centre, Owerri', 'Owerri', 5.489736, 7.0341973],
+  ['Anambra', 'Nnamdi Azikiwe University Teaching Hospital', 'Nnewi', 6.019531, 6.917181],
+  ['Enugu', 'University of Nigeria Teaching Hospital', 'Enugu', 6.2987215, 7.4616232],
+  ['Ebonyi', 'Federal Teaching Hospital, Abakaliki', 'Abakaliki', 6.3210323, 8.0921466],
+  ['Cross River', 'University of Calabar Teaching Hospital', 'Calabar', 4.9553076, 8.3509878],
+  ['Akwa Ibom', 'University of Uyo Teaching Hospital', 'Uyo', 4.9893785, 7.997719],
+  ['Rivers', 'University of Port Harcourt Teaching Hospital', 'Port Harcourt', 4.7676576, 7.0188527],
+  ['Bayelsa', 'Federal Medical Centre, Yenagoa', 'Yenagoa', 4.9372079, 6.2664427],
+  ['Delta', 'Federal Medical Centre, Asaba', 'Asaba', 6.1858825, 6.7297071],
+  ['Edo', 'University of Benin Teaching Hospital (UBTH)', 'Benin City', 6.3330586, 5.6221058],
+  ['Delta', 'Delta State University Teaching Hospital', 'Abraka', 5.7836006, 6.1004743],
+  ['Lagos', 'Lagos Mainland Hospital', 'Yaba', 6.5068212, 3.3754881],
+  ['FCT', 'National Hospital, Abuja', 'Abuja', 9.0643305, 7.4892974],
+  ['FCT', 'University of Abuja Teaching Hospital', 'Gwagwalada', 8.9496212, 7.0624436],
+  ['Kaduna', 'Ahmadu Bello University Teaching Hospital', 'Zaria', 11.0248119, 7.6518533],
+  ['Kano', 'Aminu Kano Teaching Hospital', 'Kano', 11.9630456, 8.5503421],
+  ['Katsina', 'Federal Medical Centre, Katsina', 'Katsina', 12.9894283, 7.6006278],
+  ['Jigawa', 'Federal Medical Centre, Dutse', 'Dutse', 11.6909859, 9.3390747],
+  ['Kebbi', 'Federal Medical Centre, Birnin Kebbi', 'Birnin Kebbi', 12.4573462, 4.2006114],
+  ['Sokoto', 'Usmanu Danfodiyo University Teaching Hospital', 'Sokoto', 13.0610588, 5.2373194],
+  ['Zamfara', 'Federal Medical Centre, Gusau', 'Gusau', 12.1658358, 6.6606398],
+  ['Borno', 'University of Maiduguri Teaching Hospital', 'Maiduguri', 11.8251734, 13.1826716],
+  ['Yobe', 'Federal Medical Centre, Damaturu', 'Damaturu', 11.747, 11.9608],
+  ['Gombe', 'Federal Medical Centre, Gombe', 'Gombe', 10.2822161, 11.1629771],
+  ['Adamawa', 'Federal Medical Centre, Yola', 'Yola', 9.2089255, 12.4802485],
+  ['Taraba', 'Federal Medical Centre, Jalingo', 'Jalingo', 8.9000407, 11.3681561],
+  ['Plateau', 'Jos University Teaching Hospital', 'Jos', 9.9163293, 8.8915327],
+  ['Niger', 'General Hospital, Minna', 'Minna', 9.612486, 6.5446701],
+  ['Oyo', 'Ring Road State Hospital', 'Ibadan', 7.3783681, 3.8972331],
+  ['Lagos', 'Lagos Island Maternity Hospital', 'Lagos Island', 6.4486616, 3.3973778],
 ];
+const havKm = (a, b, c, d) => { // haversine distance in km
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(c - a), dLng = rad(d - b);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
 app.get('/api/clinics', (req, res) => {
   const state = (req.query.state || '').toString();
-  const rows = CLINIC_DIRECTORY.filter(c => !state || c[0].toLowerCase() === state.toLowerCase());
-  res.json({ clinics: rows.map(([state, name, area]) => ({ name, area, state })) });
+  const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
+  const near = Number.isFinite(lat) && Number.isFinite(lng);
+  const rows = CLINIC_DIRECTORY
+    .map(([st, name, area, la, ln]) => ({ name, area, state: st, lat: la ?? null, lng: ln ?? null }))
+    .filter(c => !state || c.state.toLowerCase() === state.toLowerCase());
+  if (near) {
+    for (const c of rows) c.km = c.lat != null ? Math.round(havKm(lat, lng, c.lat, c.lng) * 10) / 10 : null;
+    rows.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
+  }
+  res.json({ clinics: rows, located: near });
 });
 // ---- AI assistant: free LLM proxy (Pollinations, no key). Guardrailed for pelvic health.
 const AI_SYSTEM = `You are FlareHaven Assistant, a warm, knowledgeable pelvic-health companion inside a women's health app. ` +

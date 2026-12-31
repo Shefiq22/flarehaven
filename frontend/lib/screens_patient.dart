@@ -29,13 +29,14 @@ const _steps = <Map<String, dynamic>>[
   {'t': 'painT', 'e': '🔥', 'd': 'painD', 'f': [
     ['Dysmenorrhea_Severity', 'periodPain', 'sl'], ['Chronic_Pelvic_Pain_Severity', 'pelvicPain', 'sl'],
     ['Dyspareunia', 'painDuringSex', 'yn'], ['Painful_Bowel_Movements', 'painfulBowel', 'yn'],
-    ['Painful_Urination_Cyclic', 'painfulUrination', 'yn']]},
+    ['Painful_Urination_Cyclic', 'painfulUrination', 'yn'], ['Leg_Back_Pain', 'legBackPain', 'yn']]},
   {'t': 'lifeT', 'e': '☀️', 'd': 'lifeD', 'f': [
     ['Fatigue', 'fatigueQ', 'yn'], ['Bloating_Nausea', 'bloatingQ', 'yn'], ['Missed_Work_School', 'missedWork', 'yn'],
     ['Symptom_Duration_Months', 'monthsSymptoms', 'num', 0, 240]]},
   {'t': 'historyT', 'e': '🛡️', 'd': 'historyD', 'f': [
     ['Family_History_Endometriosis', 'familyHx', 'yn'], ['Prior_Pelvic_Surgery', 'priorSurgery', 'yn'],
-    ['Prior_PID', 'priorPID', 'yn'], ['consent', 'consentText', 'yn'], ['research', 'researchText', 'yn']]},
+    ['Prior_PID', 'priorPID', 'yn'], ['Known_Cyst_History', 'cystHistory', 'yn'],
+    ['consent', 'consentText', 'yn'], ['research', 'researchText', 'yn']]},
 ];
 
 /// 6-step questionnaire — mirrors the web `quiz()`/`next()` flow.
@@ -223,6 +224,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     ['Dyspareunia', 'painDuringSex', 'yn'],
     ['Painful_Bowel_Movements', 'painfulBowel', 'yn'],
     ['Painful_Urination_Cyclic', 'painfulUrination', 'yn'],
+    ['Leg_Back_Pain', 'legBackPain', 'yn'],
     ['Menstrual_Irregularity', 'irregular', 'yn'],
     ['Heavy_Menstrual_Bleeding', 'heavyBleeding', 'yn'],
     ['Fatigue', 'fatigueQ', 'yn'],
@@ -298,7 +300,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
   Widget build(BuildContext context) {
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        FHBack(inline: true, onTap: () => s.go(Screen.patientHome, d: -1)),
+        FHBack(inline: true, onTap: () => s.backOr(Screen.patientHome)),
         const Spacer(),
         Text(S.t('monthlyCheckin'), style: const TextStyle(fontSize: 13, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
       ]),
@@ -331,14 +333,16 @@ class ResultScreen extends StatelessWidget {
     final drivers = (a['drivers'] as List? ?? []).map((e) => '$e').toList();
     final proto = a['prototype'] == true, offline = a['offline'] == true;
     return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1)),
+      FHBack(onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1, tab: true)),
       const SizedBox(height: 4),
       Text(S.t('yourResult'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 10),
       Center(child: RingGauge(p, band)),
       const SizedBox(height: 16),
       FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(info.label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: info.color, fontFamily: 'Poppins')),
+        Text(S.t('endoRiskLabel'), style: const TextStyle(fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w600, color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
+        const SizedBox(height: 4),
+        Text('${(((a['probability'] as num?) ?? 0) * 100).round()}% · ${info.label}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: info.color, fontFamily: 'Poppins')),
         const SizedBox(height: 6),
         Text(info.desc, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins')),
       ])),
@@ -349,6 +353,24 @@ class ResultScreen extends StatelessWidget {
           FHChips(drivers),
         ])),
       Text(S.t('disclaimer'), style: const TextStyle(fontSize: 11.5, color: Color(0x99FFFFFF), height: 1.5, fontFamily: 'Poppins')),
+      const SizedBox(height: 10),
+      GestureDetector(
+        onTap: () => store.go(Screen.wellness),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+            color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
+          child: Row(children: [
+            const Text('🩺', style: TextStyle(fontSize: 20)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(S.t('otherConditions'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white, fontFamily: 'Poppins')),
+              Text(S.t('otherConditionsSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11, height: 1.4, fontFamily: 'Poppins')),
+            ])),
+            const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+          ]),
+        ),
+      ),
       if (proto) Padding(padding: const EdgeInsets.only(top: 8),
           child: Text(S.t('prototypeWarn'), style: const TextStyle(fontSize: 11.5, color: Color(0x99FFFFFF), fontFamily: 'Poppins'))),
       if (offline) Padding(padding: const EdgeInsets.only(top: 8),
@@ -356,7 +378,7 @@ class ResultScreen extends StatelessWidget {
       const SizedBox(height: 14),
       FHButton(S.t('saveReport'), bg: const Color(0x1FFFFFFF), onTap: () => buildAndShareReport(context, store, a)),
       const SizedBox(height: 10),
-      FHButton(S.t('goDashboard'), onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1)),
+      FHButton(S.t('goDashboard'), onTap: () => store.go(store.user?['role'] == 'clinician' ? Screen.clinicianHome : Screen.patientHome, d: -1, tab: true)),
       const SizedBox(height: 24),
     ])));
   }
@@ -541,10 +563,41 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         Row(children: [
           Expanded(child: FHQuickAction(emoji: '📈', title: S.t('insights'), subtitle: S.t('insightsSub'), color: const Color(0xFFA78BFA), onTap: () => s.go(Screen.insights))),
           const SizedBox(width: 10),
-          Expanded(child: FHQuickAction(emoji: '🤝', title: S.t('resources'), subtitle: S.t('resourcesSub'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.resources))),
+          Expanded(child: FHQuickAction(emoji: '🏥', title: S.t('findClinic'), subtitle: S.t('clinicsNearYou'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.clinics))),
         ]),
         const SizedBox(height: 10),
         _weekStrip(todayOnly, lastPeriod),
+        // Hero risk gauge — endometriosis likelihood from latest check-in
+        GestureDetector(
+          onTap: () => s.go(Screen.insights),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [kR.withOpacity(.22), kO.withOpacity(.12), const Color(0x0DFFFFFF)]),
+              border: Border.all(color: kR.withOpacity(.35))),
+            child: Column(children: [
+              Text(S.t('endoRiskLabel'), style: const TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+              const SizedBox(height: 8),
+              if (latest != null) ...[
+                RingGauge((latest['probability'] as num?)?.toDouble() ?? 0, latest['band']?.toString() ?? 'low'),
+                const SizedBox(height: 4),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  FHPill('${bandInfo(latest['band']?.toString() ?? 'low').label} · ${fhDate(latest['createdAt'])}', color: bandInfo(latest['band']?.toString() ?? 'low').color),
+                ]),
+              ] else ...[
+                const Text('🌸', style: TextStyle(fontSize: 44)),
+                const SizedBox(height: 6),
+                Text(S.t('firstCheckin'), style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+                const SizedBox(height: 4),
+                Text(S.t('firstCheckinD'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+                const SizedBox(height: 12),
+                FHButton(S.t('start'), onTap: s.startCheckin),
+              ],
+            ]),
+          ),
+        ),
         GestureDetector(
           onTap: () => s.go(Screen.wellness),
           child: Container(
@@ -565,19 +618,37 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           ),
         ),
         GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true))),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.28), kO.withOpacity(.14)]),
+              border: Border.all(color: kR.withOpacity(.4))),
+            child: Row(children: [
+              const Text('✨', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(S.t('aiChatTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                Text(S.t('assistantSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+              ])),
+              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+            ]),
+          ),
+        ),
+        GestureDetector(
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s))),
           child: Container(
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.16), Colors.transparent]),
-              border: Border.all(color: kR.withOpacity(.3))),
+              color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
             child: Row(children: [
-              const Text('💬', style: TextStyle(fontSize: 24)),
+              const Text('🩺', style: TextStyle(fontSize: 24)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(S.t('messagesTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-                Text(S.t('assistantSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+                Text(S.t('messageClinician'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
               ])),
               const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
             ]),
@@ -614,23 +685,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           ])),
           const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
         ])),
-        FHSectionTitle(S.t('latestCheckin'), action: S.t('viewInsights'), onAction: () => s.go(Screen.insights)),
-        if (latest != null)
-          FHCard(padding: const EdgeInsets.symmetric(vertical: 20), child: Column(children: [
-            RingGauge((latest['probability'] as num?)?.toDouble() ?? 0, latest['band']?.toString() ?? 'low'),
-            const SizedBox(height: 6),
-            Text(fhDate(latest['createdAt']), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
-          ]))
-        else
-          FHCard(child: Column(children: [
-            const Text('🌸', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 6),
-            Text(S.t('firstCheckin'), style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-            const SizedBox(height: 4),
-            Text(S.t('firstCheckinD'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
-            const SizedBox(height: 14),
-            FHButton(S.t('start'), onTap: s.startCheckin),
-          ])),
         if (symptoms.isNotEmpty) ...[
           FHSectionTitle(S.t('yourSymptoms'), action: S.t('seePatterns'), onAction: () => s.go(Screen.insights)),
           FHCard(child: Wrap(spacing: 6, runSpacing: 6, children: [
@@ -671,7 +725,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         FHSectionTitle(S.t('exploreMore')),
         FHCard(child: Wrap(spacing: 8, runSpacing: 8, children: [
           _miniBtn('📚', S.t('openLearn'), () => s.go(Screen.learn)),
-          _miniBtn('🏥', S.t('findClinic'), () => s.go(Screen.clinics)),
           _miniBtn('🤝', S.t('resources'), () => s.go(Screen.resources)),
           _miniBtn('ℹ️', S.t('about'), () => s.go(Screen.about)),
         ])),
@@ -804,7 +857,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Widget build(BuildContext context) {
     final s = widget.store;
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => s.backOr(Screen.patientHome)),
       const SizedBox(height: 20),
       Text(S.t('diaryTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
@@ -945,7 +998,7 @@ class _LearnScreenState extends State<LearnScreen> {
     }).toList();
 
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => s.backOr(Screen.patientHome)),
       const SizedBox(height: 4),
       Text(S.t('learnTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
@@ -1017,6 +1070,7 @@ class ClinicsScreen extends StatefulWidget {
 
 class _ClinicsScreenState extends State<ClinicsScreen> {
   String? _state;
+  double? _lat, _lng;
   List<Map<String, dynamic>> _clinics = [];
   bool _loading = false, _locating = false;
   String _locNote = '';
@@ -1032,7 +1086,7 @@ class _ClinicsScreenState extends State<ClinicsScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final r = await widget.store.clinics(state: _state ?? '');
+      final r = await widget.store.clinics(state: _state ?? '', lat: _lat, lng: _lng);
       if (mounted) setState(() { _clinics = (r['clinics'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(); _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -1050,22 +1104,18 @@ class _ClinicsScreenState extends State<ClinicsScreen> {
         return;
       }
       final pos = await Geolocator.getCurrentPosition(timeLimit: const Duration(seconds: 12));
-      final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.latitude}&lon=${pos.longitude}');
-      final r = await http.get(uri, headers: {'User-Agent': 'FlareHaven/1.0 (clinic finder)'}).timeout(const Duration(seconds: 15));
-      final addr = (jsonDecode(r.body)['address'] as Map?)?.cast<String, dynamic>() ?? {};
-      final raw = '${addr['state'] ?? ''} ${addr['state_district'] ?? ''} ${addr['city'] ?? ''} ${addr['town'] ?? ''} ${addr['county'] ?? ''}'.toLowerCase();
-      String? match;
-      for (final st in kStates) {
-        final key = st == 'FCT (Abuja)' ? 'fct abuja' : st.toLowerCase();
-        if (raw.contains(key.split(' ').first) || raw.contains(st.split(' ').first.toLowerCase())) { match = st; break; }
-      }
-      // fallback: match on city-ish tokens for common cases
-      match ??= kStates.firstWhere((st) => raw.contains(st.split(' ').first.toLowerCase()), orElse: () => '');
-      if (match.isEmpty) {
-        if (mounted) setState(() { _locating = false; _locNote = S.t('locationUnknown'); });
-        return;
-      }
-      setState(() { _state = match; _locNote = '${S.t('clinicsNear')} $match'; });
+      // reverse-geocode only for the friendly note — coords drive the sorting
+      String near = '';
+      try {
+        final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.latitude}&lon=${pos.longitude}');
+        final r = await http.get(uri, headers: {'User-Agent': 'FlareHaven/1.0 (clinic finder)'}).timeout(const Duration(seconds: 15));
+        final addr = (jsonDecode(r.body)['address'] as Map?)?.cast<String, dynamic>() ?? {};
+        final raw = '${addr['state'] ?? ''} ${addr['state_district'] ?? ''} ${addr['city'] ?? ''} ${addr['town'] ?? ''} ${addr['county'] ?? ''}'.toLowerCase();
+        for (final st in kStates) {
+          if (raw.contains(st == 'FCT (Abuja)' ? 'fct' : st.split(' ').first.toLowerCase())) { near = st; break; }
+        }
+      } catch (_) {}
+      setState(() { _lat = pos.latitude; _lng = pos.longitude; _state = null; _locNote = near.isEmpty ? S.t('clinicsNearYou') : '${S.t('clinicsNear')} $near'; });
       await _load();
     } catch (_) {
       if (mounted) setState(() { _locating = false; _locNote = S.t('locationFailed'); });
@@ -1083,15 +1133,16 @@ class _ClinicsScreenState extends State<ClinicsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
+    final shown = _lat != null ? _clinics.take(12).toList() : _clinics;
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => s.backOr(Screen.patientHome)),
       const SizedBox(height: 20),
       Text(S.t('clinicsTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
       Text(S.t('clinicsSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, height: 1.5, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
       Row(children: [
-        Expanded(child: StatePicker(value: _state, onPick: (v) { setState(() => _state = v); _load(); })),
+        Expanded(child: StatePicker(value: _state, onPick: (v) { setState(() { _state = v; _lat = null; _lng = null; _locNote = ''; }); _load(); })),
         const SizedBox(width: 10),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -1100,18 +1151,21 @@ class _ClinicsScreenState extends State<ClinicsScreen> {
       ]),
       if (_locNote.isNotEmpty)
         Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_locNote, style: const TextStyle(color: kO, fontSize: 12.5, fontFamily: 'Poppins'))),
+      if (_lat != null && _clinics.length > shown.length)
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(S.t('nearestClinicsNote'), style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 11.5, fontFamily: 'Poppins'))),
       Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator(color: kR))
-          : _clinics.isEmpty
+          : shown.isEmpty
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(
-                  _state == null ? S.t('pickStateClinics') : S.t('noClinicsState'),
+                  _state == null && _lat == null ? S.t('pickStateClinics') : S.t('noClinicsState'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins'))))
               : ListView.separated(
-                  itemCount: _clinics.length,
+                  itemCount: shown.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
-                    final c = _clinics[i];
+                    final c = shown[i];
+                    final km = c['km'];
                     return FHCard(child: Row(children: [
                       Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: kR.withOpacity(.15), border: Border.all(color: kR.withOpacity(.4))),
                           child: const Center(child: Text('🏥', style: TextStyle(fontSize: 20)))),
@@ -1119,7 +1173,7 @@ class _ClinicsScreenState extends State<ClinicsScreen> {
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
                         const SizedBox(height: 3),
-                        Text('${c['area']} · ${c['state']}', style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12, fontFamily: 'Poppins')),
+                        Text('${c['area']} · ${c['state']}${km != null ? ' · ${km}km' : ''}', style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12, fontFamily: 'Poppins')),
                       ])),
                       GestureDetector(
                         onTap: () => _openMaps('${c['name']}', '${c['area']}', '${c['state']}'),

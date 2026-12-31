@@ -146,19 +146,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   setState(() => s.setReminder(v));
                   await Reminders.apply(v);
                 }),
-                if (isPatient) ...[
-                  const Divider(color: Color(0x22FFFFFF), height: 24),
-                  _linkRow('📔', S.t('diaryTitle'), () => s.go(Screen.diary)),
+              ])),
+              if (isPatient) ...[
+                FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(S.t('grpHealth'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                  const SizedBox(height: 6),
+                  _linkRow('📝', S.t('logSymptoms'), () => s.go(Screen.diary)),
                   _linkRow('🌙', S.t('cycle'), () => s.go(Screen.cycle)),
                   _linkRow('📈', S.t('insights'), () => s.go(Screen.insights)),
+                  _linkRow('🩺', S.t('wellnessCheck'), () => s.go(Screen.wellness)),
+                ])),
+                FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(S.t('grpConnect'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                  const SizedBox(height: 6),
+                  _linkRow('✨', S.t('aiChatTitle'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true)))),
+                  _linkRow('💬', S.t('messageClinician'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s)))),
+                  _linkRow('🏥', S.t('findClinic'), () => s.go(Screen.clinics)),
+                ])),
+                FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(S.t('grpLearn'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                  const SizedBox(height: 6),
                   _linkRow('📚', S.t('learnTitle'), () => s.go(Screen.learn)),
                   _linkRow('🤝', S.t('resources'), () => s.go(Screen.resources)),
-                  _linkRow('💬', S.t('messagesTitle'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s)))),
-                  _linkRow('🏥', S.t('clinicsTitle'), () => s.go(Screen.clinics)),
-                  _linkRow('🩺', S.t('wellnessCheck'), () => s.go(Screen.wellness)),
                   _linkRow('ℹ️', S.t('about'), () => s.go(Screen.about)),
-                ],
-              ])),
+                ])),
+              ],
               FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(S.t('language'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
                 const SizedBox(height: 10),
@@ -216,7 +228,7 @@ class LanguageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => store.go(Screen.profile, d: -1)),
+      FHBack(onTap: () => store.backOr(Screen.profile)),
       const SizedBox(height: 20),
       Text(S.t('language'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
@@ -224,7 +236,7 @@ class LanguageScreen extends StatelessWidget {
         for (final e in S.names.entries)
           FHCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), onTap: () {
             store.setLang(e.key);
-            store.go(Screen.profile, d: -1);
+            store.backOr(Screen.profile);
           }, child: Row(children: [
             Expanded(child: Text(e.value, style: const TextStyle(fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
             if (store.lang == e.key) const Icon(Icons.check_circle, color: kO, size: 20),

@@ -34,33 +34,15 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final s = widget.store;
     final clinician = s.user?['role'] == 'clinician';
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => s.go(clinician ? Screen.clinicianHome : Screen.patientHome, d: -1)),
+      FHBack(onTap: () async {
+        final popped = await Navigator.of(context).maybePop();
+        if (!popped) s.go(clinician ? Screen.clinicianHome : Screen.patientHome, d: -1);
+      }),
       const SizedBox(height: 20),
       Text(S.t('messagesTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
-      Text(S.t('messagesSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+      Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
-      // AI assistant card
-      GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true))),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.28), kO.withOpacity(.14)]),
-            border: Border.all(color: kR.withOpacity(.4))),
-          child: Row(children: [
-            Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.12), border: Border.all(color: Colors.white.withOpacity(.25))),
-                child: const Center(child: Text('✨', style: TextStyle(fontSize: 22)))),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(S.t('assistantName'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins')),
-              Text(S.t('assistantSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, fontFamily: 'Poppins')),
-            ])),
-            const Icon(Icons.chevron_right, color: Color(0x80FFFFFF)),
-          ]),
-        ),
-      ),
       Text(clinician ? S.t('patientsLabel') : S.t('yourClinicians'), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
       const SizedBox(height: 8),
       Expanded(child: _loading

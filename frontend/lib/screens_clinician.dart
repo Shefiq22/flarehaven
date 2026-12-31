@@ -75,7 +75,26 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
             GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
           ]),
         ]),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s))),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+              color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
+            child: Row(children: [
+              const Text('💬', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(S.t('messagesTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+              ])),
+              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 4),
         Row(children: [
           statCard(S.t('patientsLbl'), (stats['total'] as num?) ?? 0, Colors.white),
           const SizedBox(width: 12),
@@ -301,7 +320,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     final s = widget.store;
     if (_loading) {
       return FHScaffold(child: Column(children: [
-        FHBack(onTap: () => s.go(Screen.patients, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patients)),
         const SizedBox(height: 30),
         const FHSkeleton(height: 230), const FHSkeleton(height: 120), const FHSkeleton(height: 160),
       ]));
@@ -314,7 +333,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
 
     return FHScaffold(child: Stack(children: [
       SingleChildScrollView(padding: const EdgeInsets.only(bottom: 110), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        FHBack(onTap: () => s.go(Screen.patients, d: -1)),
+        FHBack(onTap: () => s.backOr(Screen.patients)),
         const SizedBox(height: 16),
         Row(children: [
           FHAvatar(patient['name']?.toString(), size: 56),

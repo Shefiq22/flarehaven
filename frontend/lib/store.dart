@@ -103,10 +103,36 @@ class Store extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void go(Screen s, {int d = 1}) {
+  /// Back stack for `go()` navigation — tab switches reset it, everything
+  /// else pushes so FHBack can return to wherever the user actually came from.
+  final List<Screen> _backStack = [];
+
+  void go(Screen s, {int d = 1, bool tab = false}) {
+    if (tab) {
+      _backStack.clear();
+    } else if (screen != s && screen != Screen.splash) {
+      _backStack.add(screen);
+    }
     dir = d;
     screen = s;
     notifyListeners();
+  }
+
+  void back() {
+    if (_backStack.isEmpty) return;
+    dir = -1;
+    screen = _backStack.removeLast();
+    notifyListeners();
+  }
+
+  /// Pop to the previous screen, or fall back when the stack is empty
+  /// (deep link, app restart, tab root).
+  void backOr(Screen fallback) {
+    if (_backStack.isEmpty) {
+      go(fallback, d: -1);
+    } else {
+      back();
+    }
   }
 
   // ---------- HTTP ----------
@@ -176,8 +202,11 @@ class Store extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> clinics({String state = ''}) async {
-    final r = await api('/clinics${state.isEmpty ? '' : '?state=${Uri.encodeComponent(state)}'}');
+  Future<Map<String, dynamic>> clinics({String state = '', double? lat, double? lng}) async {
+    final q = <String>[];
+    if (state.isNotEmpty) q.add('state=${Uri.encodeComponent(state)}');
+    if (lat != null && lng != null) q.add('lat=$lat&lng=$lng');
+    final r = await api('/clinics${q.isEmpty ? '' : '?${q.join('&')}'}');
     return r;
   }
 
@@ -230,6 +259,7 @@ class Store extends ChangeNotifier {
   }
 
   void _routeHome() {
+    _backStack.clear();
     if (user?['role'] == 'clinician') {
       go(Screen.clinicianHome);
     } else {
@@ -250,6 +280,7 @@ class Store extends ChangeNotifier {
   }
 
   void logout() {
+    _backStack.clear();
     final rt = refresh;
     token = '';
     refresh = '';

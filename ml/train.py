@@ -6,8 +6,8 @@ from sklearn.metrics import roc_auc_score, roc_curve
 LABELS = {'Age':'Age','BMI':'Body mass index','Age_at_Menarche':'Early first period','Cycle_Length_Days':'Short cycle length',
  'Menstrual_Irregularity':'Irregular periods','Heavy_Menstrual_Bleeding':'Heavy bleeding','Dysmenorrhea_Severity':'Severe period pain',
  'Chronic_Pelvic_Pain_Severity':'Pelvic pain outside periods','Dyspareunia':'Pain during sex','Painful_Bowel_Movements':'Painful bowel movements',
- 'Painful_Urination_Cyclic':'Painful urination near periods','Family_History_Endometriosis':'Family history','Infertility_12m':'Difficulty conceiving',
- 'Parity':'Fewer births','Symptom_Duration_Months':'Long-lasting symptoms','Prior_Pelvic_Surgery':'Previous pelvic surgery','Prior_PID':'Previous pelvic infection',
+ 'Painful_Urination_Cyclic':'Painful urination near periods','Leg_Back_Pain':'Pain spreading to leg or back','Family_History_Endometriosis':'Family history','Infertility_12m':'Difficulty conceiving',
+ 'Known_Cyst_History':'History of ovarian cysts','Parity':'Fewer births','Symptom_Duration_Months':'Long-lasting symptoms','Prior_Pelvic_Surgery':'Previous pelvic surgery','Prior_PID':'Previous pelvic infection',
  'Fatigue':'Frequent fatigue','Bloating_Nausea':'Bloating or nausea','Missed_Work_School':'Missed work or school'}
 import sys
 SRC = sys.argv[1] if len(sys.argv) > 1 else 'synthetic_endometriosis_dataset.csv'  # e.g. python train.py ../flarehaven_labelled.csv

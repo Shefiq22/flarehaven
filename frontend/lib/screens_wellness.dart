@@ -70,7 +70,7 @@ class _WellnessScreenState extends State<WellnessScreen> {
     if (_done) return _results(s);
     final answered = _a.values.where((v) => v != null).length;
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      FHBack(onTap: () => s.go(Screen.patientHome, d: -1)),
+      FHBack(onTap: () => s.backOr(Screen.patientHome)),
       const SizedBox(height: 20),
       Text(S.t('wellnessTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 6),
