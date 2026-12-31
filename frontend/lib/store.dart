@@ -115,11 +115,21 @@ class Store extends ChangeNotifier {
         if (token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-  Future<http.Response> _send(String path, Map<String, dynamic>? body, String? method) {
+  // Render's free tier can take ~50s to wake from sleep, so allow generous
+  // timeouts and retry once before reporting the server unreachable.
+  Future<http.Response> _send(String path, Map<String, dynamic>? body, String? method) async {
     final uri = Uri.parse('$apiUrl/api$path');
-    if (method == 'DELETE') return http.delete(uri, headers: _headers).timeout(const Duration(seconds: 15));
-    if (body != null) return http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 15));
-    return http.get(uri, headers: _headers).timeout(const Duration(seconds: 15));
+    Future<http.Response> once() {
+      if (method == 'DELETE') return http.delete(uri, headers: _headers).timeout(const Duration(seconds: 60));
+      if (body != null) return http.post(uri, headers: _headers, body: jsonEncode(body)).timeout(const Duration(seconds: 60));
+      return http.get(uri, headers: _headers).timeout(const Duration(seconds: 60));
+    }
+    try {
+      return await once();
+    } catch (_) {
+      await Future.delayed(const Duration(seconds: 3));
+      return once();
+    }
   }
 
   Future<Map<String, dynamic>> api(String path,
@@ -134,7 +144,7 @@ class Store extends ChangeNotifier {
         r = await _send(path, body, method);
       }
     } catch (e) {
-      throw ApiOffline(e.toString());
+      throw ApiOffline('Cannot reach the server — it may be waking up. Check your connection and try again.');
     }
     Map<String, dynamic> d;
     try {
@@ -153,7 +163,7 @@ class Store extends ChangeNotifier {
     try {
       final uri = Uri.parse('$apiUrl/api/auth/refresh');
       final r = await http.post(uri, headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'refresh': refresh})).timeout(const Duration(seconds: 15));
+          body: jsonEncode({'refresh': refresh})).timeout(const Duration(seconds: 60));
       if (r.statusCode != 200) return false;
       final d = jsonDecode(r.body) as Map<String, dynamic>;
       token = d['token'] ?? '';

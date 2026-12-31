@@ -152,7 +152,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final st = _steps[step];
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         FHBack(
           inline: true,
@@ -166,19 +166,19 @@ class _QuizScreenState extends State<QuizScreen> {
       ]),
       const SizedBox(height: 10),
       StepBar(step, 6),
-      const SizedBox(height: 20),
+      const SizedBox(height: 28),
       Text(st['e'] as String, style: const TextStyle(fontSize: 44)),
       const SizedBox(height: 8),
       Text(S.t(st['t'] as String), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 6),
       Text(S.t(st['d'] as String), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.5, fontFamily: 'Poppins')),
-      const SizedBox(height: 24),
+      const SizedBox(height: 32),
       for (final f in fields) _field(f),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
       const SizedBox(height: 10),
       FHButton(step == 5 ? S.t('seeResult') : S.t('continue'), loading: _busy, onTap: _next),
-      const SizedBox(height: 30),
-    ])));
+      const SizedBox(height: 40),
+    ]));
   }
 
   Widget _field(List<dynamic> f) {

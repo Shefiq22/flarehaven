@@ -211,19 +211,19 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
-    return FHScaffold(child: SingleChildScrollView(child: Column(children: [
-      const SizedBox(height: 40),
-      Center(child: const FHLogo(width: 70)),
-      const SizedBox(height: 14),
-      Text(S.t('welcomeBack'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-      const SizedBox(height: 4),
+    return FHScaffold(child: FHScroll(children: [
+      const SizedBox(height: 24),
+      Center(child: const FHLogo(width: 84)),
+      const SizedBox(height: 18),
+      Text(S.t('welcomeBack'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 6),
       Text(S.t('loginSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
-      const SizedBox(height: 22),
+      const SizedBox(height: 28),
       FHInput(controller: _e, hint: S.t('email'), keyboard: TextInputType.emailAddress),
       FHInput(controller: _p, hint: S.t('password'), obscure: true),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('login'), loading: _busy, onTap: _go),
-      const SizedBox(height: 18),
+      const SizedBox(height: 24),
       Row(children: [
         Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.2))),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(S.t('orContinueWith'), style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 12, fontFamily: 'Poppins'))),
@@ -237,15 +237,15 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(child: _SocialBtn(icon: Icons.apple, label: 'Apple', onTap: _busy ? null : _apple)),
         ],
       ]),
-      const SizedBox(height: 16),
+      const SizedBox(height: 22),
       GestureDetector(onTap: () => s.go(Screen.forgot), child: Center(child: Text(S.t('forgotPassword'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')))),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       GestureDetector(onTap: () => s.go(Screen.choose), child: Text.rich(TextSpan(children: [
         TextSpan(text: '${S.t('newHere')} ', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
         TextSpan(text: S.t('createAccount'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')),
       ]), textAlign: TextAlign.center)),
-      const SizedBox(height: 20),
-    ])));
+      const SizedBox(height: 32),
+    ]));
   }
 }
 
@@ -274,17 +274,18 @@ class _ForgotScreenState extends State<ForgotScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => widget.store.go(Screen.login, d: -1)),
-      const SizedBox(height: 30),
-      Text(S.t('forgotTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 36),
+      Text(S.t('forgotTitle'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
       Text(S.t('enterEmailReset'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins')),
-      const SizedBox(height: 20),
+      const SizedBox(height: 28),
       FHInput(controller: _e, hint: S.t('email'), keyboard: TextInputType.emailAddress),
       SizedBox(height: 18, child: Text(_msg, style: TextStyle(color: _err ? const Color(0xFFFFD0D8) : const Color(0xFFB6F5D8), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('sendResetLink'), loading: _busy, onTap: _go),
-    ])));
+      const SizedBox(height: 40),
+    ]));
   }
 }
 
@@ -314,18 +315,19 @@ class _ResetScreenState extends State<ResetScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => widget.store.go(Screen.login, d: -1)),
-      const SizedBox(height: 30),
-      Text(S.t('resetTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 36),
+      Text(S.t('resetTitle'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
       Text(S.t('resetSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins')),
-      const SizedBox(height: 20),
+      const SizedBox(height: 28),
       FHInput(controller: _t, hint: S.t('resetCode')),
       FHInput(controller: _p, hint: S.t('newPassword'), obscure: true),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('updatePassword'), loading: _busy, onTap: _go),
-    ])));
+      const SizedBox(height: 40),
+    ]));
   }
 }
 
@@ -342,18 +344,20 @@ class ChooseScreen extends StatelessWidget {
       const SizedBox(height: 4),
       Text(desc, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
     ]));
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => store.go(Screen.login, d: -1)),
-      const SizedBox(height: 30),
-      Text(S.t('joinTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-      const SizedBox(height: 4),
+      const SizedBox(height: 36),
+      Text(S.t('joinTitle'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 6),
       Text(S.t('joinSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
-      const SizedBox(height: 24),
+      const SizedBox(height: 36),
       card('🌸', S.t('patientCardT'), S.t('patientCardD'), () {
         store.answers = {}; store.quizStep = 0; store.go(Screen.quiz);
       }),
+      const SizedBox(height: 18),
       card('🩺', S.t('clinicianCardT'), S.t('clinicianCardD'), () => store.go(Screen.clinReg, d: -1)),
-    ])));
+      const SizedBox(height: 40),
+    ]));
   }
 }
 
@@ -388,13 +392,13 @@ class _ClinRegScreenState extends State<ClinRegScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => widget.store.go(Screen.choose, d: -1)),
-      const SizedBox(height: 30),
-      Text(S.t('clinRegTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      const SizedBox(height: 36),
+      Text(S.t('clinRegTitle'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
       Text(S.t('clinRegSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
-      const SizedBox(height: 20),
+      const SizedBox(height: 28),
       FHInput(controller: _n, hint: S.t('fullName')),
       FHInput(controller: _e, hint: S.t('workEmail'), keyboard: TextInputType.emailAddress),
       FHInput(controller: _p, hint: S.t('newPassword'), obscure: true),
@@ -403,7 +407,8 @@ class _ClinRegScreenState extends State<ClinRegScreen> {
       FHInput(controller: _cd, hint: S.t('clinicAccessCode')),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFFFD0D8), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('createClinicianAccount'), loading: _busy, onTap: _go),
-    ])));
+      const SizedBox(height: 40),
+    ]));
   }
 }
 

@@ -829,3 +829,15 @@ String fhDate(dynamic d) {
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
 }
+
+/// Scrollable column that stretches to fill the viewport height so children
+/// can use Expanded spacers to spread content instead of clumping at the top.
+class FHScroll extends StatelessWidget {
+  final List<Widget> children;
+  final CrossAxisAlignment crossAxisAlignment;
+  const FHScroll({super.key, required this.children, this.crossAxisAlignment = CrossAxisAlignment.center});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) => SingleChildScrollView(
+    child: ConstrainedBox(constraints: BoxConstraints(minHeight: c.maxHeight),
+      child: IntrinsicHeight(child: Column(crossAxisAlignment: crossAxisAlignment, children: children)))));
+}
