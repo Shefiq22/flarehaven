@@ -63,7 +63,7 @@ Future<void> maybeShowDailyTip(BuildContext context) async {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF33202E), Color(0xFF241722)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A2A52), Color(0xFF2A1F3D)]),
           border: Border.all(color: const Color(0x26FFFFFF)),
           boxShadow: [BoxShadow(color: kR.withOpacity(.25), blurRadius: 40, offset: const Offset(0, 12))],
         ),

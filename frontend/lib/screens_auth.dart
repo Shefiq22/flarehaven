@@ -138,7 +138,7 @@ class _OrbState extends State<_Orb> {
   Widget build(BuildContext context) => SizedBox(width: 210, height: 210, child: Stack(alignment: Alignment.center, children: [
     Container(width: 210, height: 210,
         decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [kO, kR, const Color(0xFF4A1E36)], stops: [0, .6, 1], center: Alignment(-.3, -.3)),
+            gradient: RadialGradient(colors: [kO, kR, const Color(0xFF3A2A55)], stops: [0, .6, 1], center: Alignment(-.3, -.3)),
             boxShadow: [BoxShadow(color: kR.withOpacity(.4), blurRadius: 90)]),
         child: Center(child: Text(widget.emoji, style: const TextStyle(fontSize: 84)))),
   ]));

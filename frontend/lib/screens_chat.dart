@@ -284,7 +284,7 @@ class _ChatScreenState extends State<ChatScreen> {
         // input
         SafeArea(top: false, child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          decoration: const BoxDecoration(color: Color(0xCC171019), border: Border(top: BorderSide(color: Color(0x14FFFFFF)))),
+          decoration: const BoxDecoration(color: Color(0xCC14101F), border: Border(top: BorderSide(color: Color(0x14FFFFFF)))),
           child: Row(children: [
             Expanded(child: TextField(
               controller: _input,

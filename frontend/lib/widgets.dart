@@ -4,12 +4,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'l10n.dart';
 import 'store.dart';
 
-const Color kR = Color(0xFFE5608C);
-const Color kO = Color(0xFFF0A97E);
-const Color kBg = Color(0xFF171019);
-const Color kTop = Color(0xFF1F1520);
-const Color kMid = Color(0xFF2B1B2A);
-const Color kBot = Color(0xFF3A2233);
+const Color kR = Color(0xFFE87FB0);
+const Color kO = Color(0xFFF5C6A4);
+const Color kV = Color(0xFFB9A5F0);
+const Color kBg = Color(0xFF14101F);
+const Color kTop = Color(0xFF1C1628);
+const Color kMid = Color(0xFF282040);
+const Color kBot = Color(0xFF37294F);
 
 LinearGradient get kBgGradient => const LinearGradient(
     begin: Alignment.topLeft, end: Alignment.bottomRight,
@@ -48,11 +49,11 @@ class FHScaffoldState extends State<FHScaffold> with SingleTickerProviderStateMi
           final t = _c.value * 2 * math.pi;
           return Stack(children: [
             Positioned(top: -80 + 20 * math.sin(t), left: -60 + 14 * math.cos(t),
-                child: _blob(280, const Color(0x5CE5608C))),
+                child: _blob(280, const Color(0x5CE88BBE))),
             Positioned(top: 120 + 18 * math.cos(t * .7), right: -90 + 12 * math.sin(t * .8),
-                child: _blob(300, const Color(0x5C9B7BC7))),
+                child: _blob(300, const Color(0x5CB7A5F2))),
             Positioned(bottom: -100 + 16 * math.sin(t * .9 + 2), left: 40 + 10 * math.cos(t),
-                child: _blob(280, const Color(0x55F0A97E))),
+                child: _blob(280, const Color(0x55F5C6A4))),
           ]);
         }),
         Positioned.fill(child: Container(decoration: BoxDecoration(gradient: kBgGradient))),
@@ -755,7 +756,7 @@ class FHSelect extends StatelessWidget {
       decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0x2EFFFFFF))),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: const Color(0xFF1E293B),
+        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: const Color(0xFF241B33),
         hint: Text(hint ?? '', style: const TextStyle(color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
         style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
         icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70),
@@ -770,7 +771,7 @@ class FHSelect extends StatelessWidget {
 class FHLogo extends StatelessWidget {
   final double width;
   const FHLogo({super.key, this.width = 110});
-  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a97e"/><stop offset="1" stop-color="#e5608c"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#ffffff14" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
+  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9a5f0"/><stop offset=".55" stop-color="#e87fb0"/><stop offset="1" stop-color="#f5c6a4"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#ffffff14" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
   @override
   Widget build(BuildContext context) => SvgPicture.string(svg, width: width, height: width);
 }

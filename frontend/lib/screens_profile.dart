@@ -82,7 +82,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: const Color(0xFF241B33),
         title: Text(S.t('deleteAccount'), style: const TextStyle(color: Colors.white, fontFamily: 'Poppins', fontSize: 16)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(S.t('deleteConfirm'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),

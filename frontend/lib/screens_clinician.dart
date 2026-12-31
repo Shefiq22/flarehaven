@@ -394,7 +394,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           ])),
         ])),
         const SizedBox(height: 10),
-        FHButton('💬 ${S.t('messagePatient')}', bg: const Color(0xFF3A2233), onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        FHButton('💬 ${S.t('messagePatient')}', bg: const Color(0xFF37294F), onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => ChatScreen(store: s, peer: {'id': '${patient['_id']}', 'name': '${patient['name']}', 'role': 'patient', 'clinic': '${s.user?['clinic'] ?? ''}'})))),
       ])),
       Positioned(left: 14, right: 14, bottom: 0, child: FHNav(selected: 1, clinician: true, store: s)),
