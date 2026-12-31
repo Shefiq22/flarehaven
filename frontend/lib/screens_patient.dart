@@ -558,18 +558,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           ]),
         ]),
         const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: FHQuickAction(emoji: '📝', title: S.t('logSymptoms'), subtitle: S.t('diarySub'), color: kR, onTap: () => s.go(Screen.diary))),
-          const SizedBox(width: 10),
-          Expanded(child: FHQuickAction(emoji: '🌙', title: S.t('cycle'), subtitle: S.t('cyclePrediction'), color: kO, onTap: () => s.go(Screen.cycle))),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: FHQuickAction(emoji: '📈', title: S.t('insights'), subtitle: S.t('insightsSub'), color: const Color(0xFFA78BFA), onTap: () => s.go(Screen.insights))),
-          const SizedBox(width: 10),
-          Expanded(child: FHQuickAction(emoji: '🏥', title: S.t('findClinic'), subtitle: S.t('clinicsNearYou'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.clinics))),
-        ]),
-        const SizedBox(height: 10),
         _weekStrip(todayOnly, lastPeriod),
         // Hero risk gauge — endometriosis likelihood from latest check-in
         GestureDetector(
@@ -602,62 +590,28 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ]),
           ),
         ),
-        GestureDetector(
-          onTap: () => s.go(Screen.wellness),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kO.withOpacity(.20), kR.withOpacity(.14)]),
-              border: Border.all(color: kO.withOpacity(.35))),
-            child: Row(children: [
-              const Text('🩺', style: TextStyle(fontSize: 24)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(S.t('wellnessCheck'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-                Text(S.t('wellnessCheckSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
-              ])),
-              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
-            ]),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true))),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.28), kO.withOpacity(.14)]),
-              border: Border.all(color: kR.withOpacity(.4))),
-            child: Row(children: [
-              const Text('✨', style: TextStyle(fontSize: 24)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(S.t('aiChatTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-                Text(S.t('assistantSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
-              ])),
-              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
-            ]),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s))),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-              color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
-            child: Row(children: [
-              const Text('🩺', style: TextStyle(fontSize: 24)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(S.t('messageClinician'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-                Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
-              ])),
-              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
-            ]),
-          ),
-        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: FHQuickAction(emoji: '📝', title: S.t('logSymptoms'), subtitle: S.t('diarySub'), color: kR, onTap: () => s.go(Screen.diary))),
+          const SizedBox(width: 10),
+          Expanded(child: FHQuickAction(emoji: '🌙', title: S.t('cycle'), subtitle: S.t('cyclePrediction'), color: kO, onTap: () => s.go(Screen.cycle))),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: FHQuickAction(emoji: '🏥', title: S.t('findClinic'), subtitle: S.t('clinicsNearYou'), color: const Color(0xFFFBBF24), onTap: () => s.go(Screen.clinics))),
+          const SizedBox(width: 10),
+          Expanded(child: FHQuickAction(emoji: '🩺', title: S.t('wellnessCheck'), subtitle: S.t('wellnessCheckSub'), color: const Color(0xFFA78BFA), onTap: () => s.go(Screen.wellness))),
+        ]),
+        const SizedBox(height: 14),
+        // Connect — AI assistant + care team messaging in one compact card
+        FHCard(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
+          _connectRow('✨', S.t('aiChatTitle'), S.t('assistantSub'),
+              () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(store: s, ai: true)))),
+          const Divider(color: Color(0x14FFFFFF), height: 1, indent: 14, endIndent: 14),
+          _connectRow('💬', S.t('messageClinician'), S.t('messageClinicianSub'),
+              () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s)))),
+        ])),
+        const SizedBox(height: 6),
         FHSectionTitle(S.t('dailyInsights')),
         FHCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('💡', style: TextStyle(fontSize: 26)),
@@ -726,12 +680,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             for (final n in notes) noteCard(n),
           ])),
         ],
-        FHSectionTitle(S.t('exploreMore')),
-        FHCard(child: Wrap(spacing: 8, runSpacing: 8, children: [
-          _miniBtn('📚', S.t('openLearn'), () => s.go(Screen.learn)),
-          _miniBtn('🤝', S.t('resources'), () => s.go(Screen.resources)),
-          _miniBtn('ℹ️', S.t('about'), () => s.go(Screen.about)),
-        ])),
         FHSectionTitle(S.t('history')),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (assessments.isEmpty) Text(S.t('noCheckins'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
@@ -771,14 +719,17 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     return S.t(keys[v] ?? 'bleeding');
   }
 
-  Widget _miniBtn(String icon, String label, VoidCallback onTap) => GestureDetector(
+  Widget _connectRow(String icon, String title, String sub, VoidCallback onTap) => GestureDetector(
     onTap: onTap,
-    child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1AFFFFFF))),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(icon, style: const TextStyle(fontSize: 14)), const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.white, fontFamily: 'Poppins')),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Row(children: [
+      Text(icon, style: const TextStyle(fontSize: 20)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: Colors.white, fontFamily: 'Poppins')),
+        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11, fontFamily: 'Poppins')),
       ])),
+      const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+    ])),
   );
 }
 
