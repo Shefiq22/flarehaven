@@ -49,6 +49,7 @@ dependencies:
   image: 4.5.4
   geolocator: ^14.0.1
   url_launcher: ^6.3.2
+  speech_to_text: ^7.4.0
 
 dev_dependencies:
   flutter_test:

@@ -8,8 +8,10 @@ import 'l10n.dart';
 import 'store.dart';
 import 'widgets.dart';
 import 'report.dart';
+import 'screens_chat.dart';
 import 'tips.dart';
 import 'states.dart';
+import 'voice.dart';
 
 /// Field descriptor: [key, labelKey, type, min, max]
 /// types: text, email, password, num, yn, sl
@@ -524,7 +526,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             const SizedBox(height: 4),
             Text('$greeting, $name 👋', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
           ])),
-          GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
+          Row(children: [
+            VoiceButton(store: s),
+            const SizedBox(width: 4),
+            GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
+          ]),
         ]),
         const SizedBox(height: 14),
         Row(children: [
@@ -554,6 +560,25 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(S.t('wellnessCheck'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
                 Text(S.t('wellnessCheckSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+              ])),
+              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+            ]),
+          ),
+        ),
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s))),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kR.withOpacity(.16), Colors.transparent]),
+              border: Border.all(color: kR.withOpacity(.3))),
+            child: Row(children: [
+              const Text('💬', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(S.t('messagesTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+                Text(S.t('assistantSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
               ])),
               const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
             ]),

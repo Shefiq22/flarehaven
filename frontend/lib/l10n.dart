@@ -226,6 +226,17 @@ class S {
     'someSigns': 'Some signs', 'someSignsD': 'a few indicators were flagged — monitor and mention to your clinician',
     'manySigns': 'Several signs', 'manySignsD': 'multiple indicators were flagged — worth discussing with a clinician',
     'sessionNote': 'For your security, sessions refresh automatically and you will be asked to log in again after 3 days.',
+    // messages + AI assistant
+    'messagesTitle': 'Messages', 'messagesSub': 'Chat with the FlareHaven assistant or your care team',
+    'assistantName': 'FlareHaven Assistant', 'assistantSub': 'Ask anything about pelvic health — any language',
+    'assistantTag': 'AI wellness companion', 'assistantHello': 'Hello! I\'m your FlareHaven assistant 🌸 Ask me anything about pelvic health, symptoms or self-care — in any language you like.',
+    'yourClinicians': 'YOUR CARE TEAM', 'patientsLabel': 'PATIENTS',
+    'noPatientThreads': 'No patient conversations yet. Message a patient from their detail page.',
+    'noClinicianThreads': 'No conversations yet. Your clinic\'s clinicians will appear here once they join FlareHaven.',
+    'typeMessage': 'Type a message…', 'sendFailed': 'Could not send — check your connection',
+    'micUnavailable': 'Voice input is not available on this device',
+    'messagePatient': 'Message patient',
+    'voiceDone': 'Done ✓',
   };
 
   static const _fr = <String, String>{

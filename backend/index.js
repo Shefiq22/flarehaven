@@ -23,6 +23,11 @@ const Assessment = mongoose.model('Assessment', new mongoose.Schema({ user: { ty
 
 const Note = mongoose.model('Note', new mongoose.Schema({ patient: { type: mongoose.Schema.Types.ObjectId, index: true },
   clinician: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, text: String, status: { type: String, enum: ['reviewed', 'follow-up', 'referred'], default: 'reviewed' } }, { timestamps: true }));
+// Patient ↔ clinician chat messages (same clinic only).
+const Message = mongoose.model('Message', new mongoose.Schema({ from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  to: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, clinicKey: { type: String, required: true, index: true },
+  text: { type: String, required: true, maxlength: 1000 }, read: { type: Boolean, default: false } }, { timestamps: true }));
+Message.schema.index({ from: 1, to: 1, createdAt: 1 });
 // Pain / cycle diary: one entry per day per patient, used for monthly tracking (not fed to the model).
 const DiaryEntry = mongoose.model('DiaryEntry', new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
   date: { type: String, required: true }, pain: { type: Number, min: 0, max: 10 }, bleeding: { type: String, enum: ['none', 'spotting', 'light', 'medium', 'heavy'] },
@@ -210,6 +215,70 @@ app.get('/api/clinics', (req, res) => {
   const rows = CLINIC_DIRECTORY.filter(c => !state || c[0].toLowerCase() === state.toLowerCase());
   res.json({ clinics: rows.map(([state, name, area]) => ({ name, area, state })) });
 });
+// ---- AI assistant: free LLM proxy (Pollinations, no key). Guardrailed for pelvic health.
+const AI_SYSTEM = `You are FlareHaven Assistant, a warm, knowledgeable pelvic-health companion inside a women's health app. ` +
+  `You may answer questions in ANY language the user writes in — always reply in the same language they use. ` +
+  `You give general wellness information about menstrual health, endometriosis, pelvic pain and self-care. ` +
+  `You are NOT a doctor: never diagnose, never prescribe medication or dosage, and always encourage consulting a clinician for persistent or severe symptoms. ` +
+  `Be concise (under 150 words), warm and practical. If a question is unrelated to health, gently steer back.`;
+app.post('/api/ai/chat', guard, w(async (req, res) => {
+  const msgs = (req.body.messages || []).slice(-20).map(m => ({ role: ['user', 'assistant'].includes(m.role) ? m.role : 'user', content: String(m.content || '').slice(0, 2000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return bad(res, 'Empty message');
+  try {
+    const r = await fetch('https://text.pollinations.ai/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'system', content: AI_SYSTEM }, ...msgs], model: 'openai' }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!r.ok) throw new Error('upstream ' + r.status);
+    const text = (await r.text()).trim();
+    if (!text) throw new Error('empty');
+    res.json({ reply: text.slice(0, 4000) });
+  } catch (e) {
+    console.error('AI chat failed:', e.message);
+    res.status(502).json({ error: 'The assistant is resting right now — please try again in a moment.' });
+  }
+}));
+// ---- messaging: patients ↔ clinicians of the same clinic
+const canMessage = async (from, to) => {
+  if (String(from._id) === String(to._id)) return false;
+  if (from.role === 'patient' && to.role === 'clinician') return from.clinicKey === to.clinicKey && to.clinicKey;
+  if (from.role === 'clinician' && to.role === 'patient') return from.clinicKey === to.clinicKey && to.clinicKey && to.share !== false;
+  return false;
+};
+app.get('/api/messages/threads', guard, w(async (req, res) => {
+  const me = await User.findById(req.uid); if (!me) return bad(res, 'Not found', 401);
+  const others = me.role === 'clinician'
+    ? await User.find({ role: 'patient', clinicKey: me.clinicKey, share: { $ne: false } }).select('name role')
+    : await User.find({ role: 'clinician', clinicKey: me.clinicKey }).select('name role clinic');
+  const ids = others.map(u => u._id);
+  const msgs = await Message.find({ clinicKey: me.clinicKey, $or: [{ from: me._id, to: { $in: ids } }, { to: me._id, from: { $in: ids } }] })
+    .sort('-createdAt').limit(500);
+  const threads = [];
+  for (const u of others) {
+    const convo = msgs.filter(m => (String(m.from) === String(me._id) && String(m.to) === String(u._id)) || (String(m.to) === String(me._id) && String(m.from) === String(u._id)));
+    if (!convo.length) continue;
+    const last = convo[0];
+    threads.push({ user: { id: u._id, name: u.name, role: u.role, clinic: u.clinic }, last: last.text, at: last.createdAt,
+      unread: convo.filter(m => String(m.to) === String(me._id) && !m.read).length });
+  }
+  threads.sort((a, b) => new Date(b.at) - new Date(a.at));
+  res.json({ threads });
+}));
+app.get('/api/messages/:userId', guard, w(async (req, res) => {
+  if (!oid(req.params.userId)) return bad(res, 'Not found', 404);
+  const msgs = await Message.find({ $or: [{ from: req.uid, to: req.params.userId }, { from: req.params.userId, to: req.uid }] }).sort('createdAt').limit(300);
+  await Message.updateMany({ from: req.params.userId, to: req.uid, read: false }, { read: true });
+  res.json({ messages: msgs });
+}));
+app.post('/api/messages', guard, w(async (req, res) => {
+  const text = (req.body.text || '').trim().slice(0, 1000);
+  if (!text) return bad(res, 'Message is empty');
+  if (!oid(req.body.to)) return bad(res, 'Invalid recipient');
+  const [me, to] = await Promise.all([User.findById(req.uid), User.findById(req.body.to)]);
+  if (!me || !to || !(await canMessage(me, to))) return bad(res, 'You can only message clinicians or patients in your clinic', 403);
+  res.json({ message: await Message.create({ from: me._id, to: to._id, clinicKey: me.clinicKey, text }) });
+}));
 app.get('/api/model', (_, res) => res.json(M));
 app.post('/api/auth/change', guard, w(async (req, res) => {
   const u = await User.findById(req.uid), { current, password } = req.body;
@@ -219,7 +288,8 @@ app.post('/api/auth/change', guard, w(async (req, res) => {
 }));
 app.delete('/api/account', guard, w(async (req, res) => {
   const u = await User.findById(req.uid); if (!(await bcrypt.compare(req.body.password || '', u.password))) return bad(res, 'Password is incorrect', 401);
-  await Promise.all([Assessment.deleteMany({ user: u._id }), Note.deleteMany({ patient: u._id }), DiaryEntry.deleteMany({ user: u._id }), u.deleteOne()]); res.json({ ok: true });
+  await Promise.all([Assessment.deleteMany({ user: u._id }), Note.deleteMany({ $or: [{ patient: u._id }, { clinician: u._id }] }),
+    DiaryEntry.deleteMany({ user: u._id }), Message.deleteMany({ $or: [{ from: u._id }, { to: u._id }] }), u.deleteOne()]); res.json({ ok: true });
 }));
 app.get('/api/health', (_, res) => res.json({ ok: true, model: { auroc: M.auroc, note: M.note } }));
 

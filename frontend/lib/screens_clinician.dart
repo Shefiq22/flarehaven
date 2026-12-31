@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'l10n.dart';
+import 'screens_chat.dart';
 import 'store.dart';
+import 'voice.dart';
 import 'widgets.dart';
 
 /// Clinician dashboard — stats grid, risk distribution, model/diagnosis card, needs attention.
@@ -67,7 +69,11 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
             Text(S.t('welcomeBackC'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
             Text('${S.t('dr')}${(user['name']?.toString() ?? '').split(' ').last}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
           ]),
-          GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
+          Row(children: [
+            VoiceButton(store: s),
+            const SizedBox(width: 4),
+            GestureDetector(onTap: () => s.go(Screen.profile), child: FHAvatar(user['name']?.toString())),
+          ]),
         ]),
         const SizedBox(height: 18),
         Row(children: [
@@ -387,6 +393,9 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
             Text('— ${(n['clinician'] as Map?)?['name'] ?? 'Clinician'} · ${fhDate(n['createdAt'])}', style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 11, fontFamily: 'Poppins')),
           ])),
         ])),
+        const SizedBox(height: 10),
+        FHButton('💬 ${S.t('messagePatient')}', bg: const Color(0xFF3A2233), onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ChatScreen(store: s, peer: {'id': '${patient['_id']}', 'name': '${patient['name']}', 'role': 'patient', 'clinic': '${s.user?['clinic'] ?? ''}'})))),
       ])),
       Positioned(left: 14, right: 14, bottom: 0, child: FHNav(selected: 1, clinician: true, store: s)),
     ]));

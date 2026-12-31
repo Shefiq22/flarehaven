@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'l10n.dart';
 import 'reminders.dart';
+import 'screens_chat.dart';
 import 'screens_patient.dart';
 import 'store.dart';
 import 'widgets.dart';
@@ -152,6 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _linkRow('📈', S.t('insights'), () => s.go(Screen.insights)),
                   _linkRow('📚', S.t('learnTitle'), () => s.go(Screen.learn)),
                   _linkRow('🤝', S.t('resources'), () => s.go(Screen.resources)),
+                  _linkRow('💬', S.t('messagesTitle'), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MessagesScreen(store: s)))),
                   _linkRow('🏥', S.t('clinicsTitle'), () => s.go(Screen.clinics)),
                   _linkRow('🩺', S.t('wellnessCheck'), () => s.go(Screen.wellness)),
                   _linkRow('ℹ️', S.t('about'), () => s.go(Screen.about)),

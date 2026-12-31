@@ -171,6 +171,24 @@ class Store extends ChangeNotifier {
     return r;
   }
 
+  // ---------- AI assistant + messaging ----------
+  Future<String> aiChat(List<Map<String, String>> messages) async {
+    final r = await api('/ai/chat', {'messages': messages});
+    return '${r['reply'] ?? ''}';
+  }
+
+  Future<List<Map<String, dynamic>>> messageThreads() async {
+    final r = await api('/messages/threads');
+    return (r['threads'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> thread(String userId) async {
+    final r = await api('/messages/$userId');
+    return (r['messages'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> sendMessage(String to, String text) => api('/messages', {'to': to, 'text': text});
+
   // ---------- auth ----------
   Future<void> login(String email, String password) async {
     final r = await api('/auth/login', {'email': email, 'password': password});
