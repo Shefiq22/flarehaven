@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'l10n.dart';
 import 'reminders.dart';
@@ -13,6 +14,9 @@ import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  for (final l in ['en', 'fr', 'sw', 'es']) {
+    try { await initializeDateFormatting(l); } catch (_) {}
+  }
   final store = Store();
   await store.init();
   if (store.reminderOn) Reminders.apply(true);

@@ -389,11 +389,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   Future<void> _load() async {
     try {
-      final r = await widget.store.me();
-      List<Map<String, dynamic>> entries = [];
-      try {
-        entries = await widget.store.diary(days: 14);
-      } catch (_) {}
+      final meF = widget.store.me();
+      final diaryF = widget.store.diary(days: 14).catchError((_) => <Map<String, dynamic>>[]);
+      final r = await meF;
+      final entries = await diaryF;
       if (mounted) setState(() { _me = r; _entries = entries; _loading = false; });
     } catch (_) {
       if (mounted) { setState(() => _loading = false); widget.store.logout(); }

@@ -260,20 +260,27 @@ const AI_SYSTEM = `You are FlareHaven Assistant, a warm, knowledgeable pelvic-he
 app.post('/api/ai/chat', guard, w(async (req, res) => {
   const msgs = (req.body.messages || []).slice(-20).map(m => ({ role: ['user', 'assistant'].includes(m.role) ? m.role : 'user', content: String(m.content || '').slice(0, 2000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return bad(res, 'Empty message');
-  try {
-    const r = await fetch('https://text.pollinations.ai/', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ role: 'system', content: AI_SYSTEM }, ...msgs], model: 'openai' }),
-      signal: AbortSignal.timeout(45000),
-    });
+  const ask = async url => {
+    const r = await fetch(url, { signal: AbortSignal.timeout(40000) });
     if (!r.ok) throw new Error('upstream ' + r.status);
-    const text = (await r.text()).trim();
-    if (!text) throw new Error('empty');
-    res.json({ reply: text.slice(0, 4000) });
-  } catch (e) {
-    console.error('AI chat failed:', e.message);
-    res.status(502).json({ error: 'The assistant is resting right now — please try again in a moment.' });
+    const t = (await r.text()).trim();
+    if (!t) throw new Error('empty');
+    return t.slice(0, 4000);
+  };
+  const body = JSON.stringify({ messages: [{ role: 'system', content: AI_SYSTEM }, ...msgs], model: 'openai' });
+  const last = encodeURIComponent(msgs[msgs.length - 1].content.slice(0, 1500));
+  const attempts = [
+    () => fetch('https://text.pollinations.ai/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(40000) }).then(async r => {
+      if (!r.ok) throw new Error('upstream ' + r.status);
+      const t = (await r.text()).trim(); if (!t) throw new Error('empty'); return t.slice(0, 4000);
+    }),
+    () => ask(`https://text.pollinations.ai/${last}?model=openai`),
+    () => ask(`https://text.pollinations.ai/openai/${last}`),
+  ];
+  for (const a of attempts) {
+    try { return res.json({ reply: await a() }); } catch (e) { console.error('AI attempt failed:', e.message); }
   }
+  res.status(502).json({ error: 'The assistant is resting right now — please try again in a moment.' });
 }));
 // ---- messaging: patients ↔ clinicians of the same clinic
 const canMessage = async (from, to) => {
