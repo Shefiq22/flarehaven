@@ -754,7 +754,21 @@ class _DiaryScreenState extends State<DiaryScreen> {
   static const _bleedVals = ['none', 'spotting', 'light', 'medium', 'heavy'];
   static const _symKeys = ['cramps', 'headache', 'fatigue', 'bloating', 'nausea', 'backache',
     'breast_tenderness', 'dizziness', 'insomnia', 'low_mood', 'diarrhea', 'constipation', 'acne', 'heavy_flow'];
-  static const _symLabel = {'cramps': 'symCramps', 'headache': 'symHeadache', 'fatigue': 'symFatigue',
+  static const _symIcons = {'cramps': Icons.bolt, 'headache': Icons.sentiment_very_dissatisfied,
+    'fatigue': Icons.battery_2_bar, 'bloating': Icons.bubble_chart, 'nausea': Icons.sick,
+    'backache': Icons.accessibility_new, 'breast_tenderness': Icons.favorite, 'dizziness': Icons.motion_photos_on,
+    'insomnia': Icons.bedtime, 'low_mood': Icons.cloud, 'diarrhea': Icons.wc,
+    'constipation': Icons.hourglass_bottom, 'acne': Icons.face, 'heavy_flow': Icons.water_drop};
+  // discharge kinds — single-select, stored in the same symptoms list as 'd_*'
+  static const _discharge = [('d_none', 'symDNone', Icons.do_not_disturb_alt, Color(0xFF8B9BB4)),
+    ('d_sticky', 'symDSticky', Icons.opacity, Color(0xFFB9A5F0)),
+    ('d_creamy', 'symDCreamy', Icons.water_drop, Color(0xFFF5C6A4)),
+    ('d_watery', 'symDWatery', Icons.water, Color(0xFF4DA0A4)),
+    ('d_eggwhite', 'symDEgg', Icons.egg_outlined, Color(0xFFE8C95A)),
+    ('d_unusual', 'symDUnusual', Icons.help_outline, Color(0xFFF87171))];
+  static const _symLabel = {'d_none': 'symDNone', 'd_sticky': 'symDSticky', 'd_creamy': 'symDCreamy',
+    'd_watery': 'symDWatery', 'd_eggwhite': 'symDEgg', 'd_unusual': 'symDUnusual',
+    'cramps': 'symCramps', 'headache': 'symHeadache', 'fatigue': 'symFatigue',
     'bloating': 'symBloating', 'nausea': 'symNausea', 'backache': 'symBackache',
     'breast_tenderness': 'symBreastTender', 'dizziness': 'symDizziness', 'insomnia': 'symInsomnia',
     'low_mood': 'symLowMood', 'diarrhea': 'symDiarrhea', 'constipation': 'symConstipation',
@@ -852,17 +866,23 @@ class _DiaryScreenState extends State<DiaryScreen> {
                         child: Text(S.t(_bleedKeys[i]), style: const TextStyle(fontSize: 13, color: Colors.white, fontFamily: 'Poppins'))),
                     ),
                 ]),
+                FHLabel(S.t('dischargeQ')),
+                Wrap(spacing: 4, runSpacing: 12, children: [
+                  for (final d in _discharge)
+                    FHSymptom(icon: d.$3, label: S.t(d.$2), color: d.$4,
+                        on: _symptoms.contains(d.$1),
+                        onTap: () => setState(() {
+                          final was = _symptoms.contains(d.$1);
+                          _symptoms.removeWhere((x) => x.startsWith('d_'));
+                          if (!was) _symptoms.add(d.$1);
+                        })),
+                ]),
                 FHLabel(S.t('symptomsQ')),
-                Wrap(spacing: 8, runSpacing: 8, children: [
+                Wrap(spacing: 4, runSpacing: 12, children: [
                   for (final k in _symKeys)
-                    GestureDetector(
-                      onTap: () => setState(() => _symptoms.contains(k) ? _symptoms.remove(k) : _symptoms.add(k)),
-                      child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
-                          gradient: _symptoms.contains(k) ? const LinearGradient(colors: [kR, kO]) : null,
-                          border: Border.all(color: _symptoms.contains(k) ? Colors.transparent : const Color(0x2EFFFFFF))),
-                        child: Text(S.t(_symLabel[k]!), style: const TextStyle(fontSize: 13, color: Colors.white, fontFamily: 'Poppins'))),
-                    ),
+                    FHSymptom(icon: _symIcons[k]!, label: S.t(_symLabel[k]!), color: kR,
+                        on: _symptoms.contains(k),
+                        onTap: () => setState(() => _symptoms.contains(k) ? _symptoms.remove(k) : _symptoms.add(k))),
                 ]),
                 const SizedBox(height: 12),
                 FHInput(controller: _note, hint: S.t('noteHint')),
@@ -917,6 +937,11 @@ class _LearnScreenState extends State<LearnScreen> {
   String _q = '';
   String _cat = '';
 
+  static Color _catColor(String cat) => const {
+    'basics': Color(0xFFB9A5F0), 'daily': Color(0xFFE87FB0),
+    'treatment': Color(0xFF4DA0A4), 'support': Color(0xFFF5C6A4),
+  }[cat] ?? kR;
+
   static const _cats = {
     '': 'learnAll',
     'basics': 'learnBasics',
@@ -967,19 +992,13 @@ class _LearnScreenState extends State<LearnScreen> {
         child: Row(children: [
           for (final e in _cats.entries)
             Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () => setState(() => _cat = e.key),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: _cat == e.key ? const LinearGradient(colors: [kR, kO]) : null,
-                    color: _cat == e.key ? null : const Color(0x1FFFFFFF),
-                    border: Border.all(color: _cat == e.key ? Colors.transparent : const Color(0x2EFFFFFF)),
-                  ),
-                  child: Text(S.t(e.value), style: const TextStyle(fontSize: 12, color: Colors.white, fontFamily: 'Poppins')),
-                ),
+              padding: const EdgeInsets.only(right: 10),
+              child: FHSymptom(
+                icon: const {'': Icons.grid_view_rounded, 'basics': Icons.local_florist_outlined,
+                    'daily': Icons.self_improvement, 'treatment': Icons.medical_services_outlined,
+                    'support': Icons.favorite_border}[e.key]!,
+                label: S.t(e.value), on: _cat == e.key, color: kR,
+                onTap: () => setState(() => _cat = _cat == e.key ? '' : e.key),
               ),
             ),
         ]),
@@ -992,20 +1011,28 @@ class _LearnScreenState extends State<LearnScreen> {
             child: Center(child: Text(S.t('noResults'), style: const TextStyle(color: Color(0xB3FFFFFF), fontFamily: 'Poppins'))),
           ),
         for (final a in items)
-          FHCard(
+          GestureDetector(
             onTap: () => setState(() => _open = _open == a['title'] ? null : a['title']),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(a['emoji']!, style: const TextStyle(fontSize: 20)),
-                const SizedBox(width: 10),
-                Expanded(child: Text(S.t(a['title']!), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
-                Icon(_open == a['title'] ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: _catColor(a['cat']!).withOpacity(.13),
+                border: Border.all(color: _catColor(a['cat']!).withOpacity(.4)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Text(S.t(a['title']!), style: const TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins'))),
+                  const SizedBox(width: 10),
+                  Text(a['emoji']!, style: const TextStyle(fontSize: 34)),
+                ]),
+                if (_open == a['title']) ...[
+                  const SizedBox(height: 10),
+                  Text(S.t(a['body']!), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, height: 1.7, fontFamily: 'Poppins')),
+                ],
               ]),
-              if (_open == a['title']) ...[
-                const SizedBox(height: 10),
-                Text(S.t(a['body']!), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.7, fontFamily: 'Poppins')),
-              ],
-            ]),
+            ),
           ),
         const SizedBox(height: 30),
       ])),

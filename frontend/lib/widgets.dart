@@ -277,7 +277,7 @@ class FHQuickAction extends StatelessWidget {
             Container(
               width: 38, height: 38,
               decoration: BoxDecoration(color: color.withOpacity(.18), borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Text(emoji, style: const TextStyle(fontSize: 20))),
+              child: Center(child: Icon(fhIcon(emoji), size: 20, color: color)),
             ),
             const SizedBox(height: 10),
             Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white, fontFamily: 'Poppins')),
@@ -613,6 +613,16 @@ class StepBar extends StatelessWidget {
       ]);
 }
 
+/// Maps the emoji short-cuts used across the app to Material icons.
+IconData fhIcon(String e) => const <String, IconData>{
+  '🏠': Icons.home_rounded, '🌙': Icons.calendar_month_rounded, '✨': Icons.auto_awesome,
+  '📈': Icons.insights_rounded, '👤': Icons.person_rounded, '📊': Icons.dashboard_rounded,
+  '🧑‍⚕️': Icons.groups_rounded, '📝': Icons.edit_note_rounded, '🏥': Icons.local_hospital_rounded,
+  '🩺': Icons.monitor_heart_rounded, '💬': Icons.chat_bubble_rounded, '📚': Icons.menu_book_rounded,
+  '🤝': Icons.volunteer_activism_rounded, 'ℹ️': Icons.info_rounded, '🔍': Icons.search_rounded,
+  '🌸': Icons.eco_rounded, '➕': Icons.add_circle_rounded,
+}[e] ?? Icons.circle;
+
 /// Bottom navigation with sliding gradient indicator (patient or clinician variant).
 class FHNav extends StatelessWidget {
   final int selected; final bool clinician; final Store store;
@@ -646,7 +656,7 @@ class FHNav extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 gradient: i == selected ? const LinearGradient(colors: [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight) : null),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(items[i].$1, style: const TextStyle(fontSize: 18)),
+                Icon(fhIcon(items[i].$1), size: 21, color: i == selected ? Colors.white : const Color(0x99FFFFFF)),
                 const SizedBox(height: 1),
                 Text(items[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: clinician ? 11 : 9.5, color: i == selected ? Colors.white : const Color(0x99FFFFFF), fontFamily: 'Poppins')),
@@ -668,6 +678,28 @@ class FHAvatar extends StatelessWidget {
         child: Center(child: Text(((name ?? '?').isEmpty ? '?' : name![0]).toUpperCase(),
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * .45, fontFamily: 'Poppins'))),
       );
+}
+
+/// Circular icon chip for symptom/discharge pickers — icon in a soft
+/// coloured circle with a check badge when selected.
+class FHSymptom extends StatelessWidget {
+  final IconData icon; final String label; final bool on; final VoidCallback onTap; final Color color;
+  const FHSymptom({super.key, required this.icon, required this.label, required this.on, required this.onTap, this.color = kR});
+  @override
+  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: SizedBox(width: 68, child: Column(children: [
+    Stack(clipBehavior: Clip.none, children: [
+      Container(width: 54, height: 54,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          color: on ? color.withOpacity(.28) : const Color(0x12FFFFFF),
+          border: Border.all(color: on ? color : const Color(0x2EFFFFFF), width: on ? 2 : 1)),
+        child: Icon(icon, size: 25, color: on ? color : const Color(0xB3FFFFFF))),
+      if (on) Positioned(right: -1, bottom: -1, child: CircleAvatar(radius: 9, backgroundColor: color,
+        child: const Icon(Icons.check, size: 12, color: Colors.white))),
+    ]),
+    const SizedBox(height: 5),
+    Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 10.5, height: 1.15, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+  ])));
 }
 
 /// Circular risk gauge with animated sweep + count-up percentage.

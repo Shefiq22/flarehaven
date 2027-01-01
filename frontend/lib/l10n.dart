@@ -106,6 +106,13 @@ class S {
     'bleedLight': 'Light', 'bleedMedium': 'Medium', 'bleedHeavy': 'Heavy', 'noteHint': 'Note (optional)',
     'saveEntry': 'Save entry', 'entrySaved': 'Entry saved ✓', 'recentEntries': 'Recent entries',
     'noEntries': 'No entries yet. Log today to start your diary.', 'deleteEntry': 'Delete',
+    'symptomsQ': 'What are you feeling today?', 'dischargeQ': 'Vaginal discharge',
+    'symCramps': 'Cramps', 'symHeadache': 'Headache', 'symFatigue': 'Fatigue', 'symBloating': 'Bloating',
+    'symNausea': 'Nausea', 'symBackache': 'Backache', 'symBreastTender': 'Tender breasts',
+    'symDizziness': 'Dizziness', 'symInsomnia': 'Insomnia', 'symLowMood': 'Low mood',
+    'symDiarrhea': 'Diarrhea', 'symConstipation': 'Constipation', 'symAcne': 'Acne', 'symHeavyFlow': 'Heavy flow',
+    'symDNone': 'No discharge', 'symDSticky': 'Sticky', 'symDCreamy': 'Creamy', 'symDWatery': 'Watery',
+    'symDEgg': 'Egg white', 'symDUnusual': 'Unusual',
     // learn / clinics
     'learnTitle': 'Learn', 'whatIs': 'What is endometriosis?',
     'whatIsD': 'Endometriosis is a condition where tissue similar to the lining of the womb grows outside it, often causing pain and inflammation. It is common but often takes years to diagnose because symptoms overlap with other conditions.',
