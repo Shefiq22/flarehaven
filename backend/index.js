@@ -12,8 +12,46 @@ const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me', PROD = process.
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const key = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); // clinic identifier
 
+// ---------- Email (SMTP, or SendLiberty/Brevo API when their keys are set) ----------
+let transporter = null;
+if (process.env.SMTP_HOST && process.env.SMTP_USER) {
+  transporter = require('nodemailer').createTransport({
+    host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587,
+    secure: Number(process.env.SMTP_PORT) === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+}
+const mailWrap = (title, body) => `
+<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;border:1px solid #f3d5e4;border-radius:12px;overflow:hidden">
+  <div style="background:linear-gradient(90deg,#d4568c,#ec9a63);color:#fff;padding:16px 20px;font-weight:bold">FlareHaven</div>
+  <div style="padding:20px;color:#3b2334"><h2 style="margin-top:0">${title}</h2>${body}</div>
+</div>`;
+async function sendMail(to, subject, title, body) {
+  const html = mailWrap(title, body);
+  if (process.env.SL_API_KEY) {
+    const r = await fetch('https://sendliberty.com/api/send', { method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.SL_API_KEY}`, 'X-API-Key': process.env.SL_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, subject, html }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || d.message || `Email provider returned ${r.status}`);
+    return;
+  }
+  if (process.env.BREVO_API_KEY) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sender: { email: process.env.BREVO_SENDER || process.env.SMTP_USER, name: 'FlareHaven' },
+        to: [{ email: to }], subject, htmlContent: html }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || d.code || `Email provider returned ${r.status}`);
+    return;
+  }
+  if (!transporter) { console.log(`\n[EMAIL not configured → console]\nTo: ${to}\nSubject: ${subject}\n${html.replace(/<[^>]+>/g, ' ')}\n`); return; }
+  await transporter.sendMail({ from: process.env.MAIL_FROM || '"FlareHaven" <no-reply@flarehaven.app>', to, subject, html });
+}
+
 const User = mongoose.model('User', new mongoose.Schema({ name: String, email: { type: String, unique: true, lowercase: true, trim: true },
-  password: String, resetHash: String, resetExp: Date, appleSub: { type: String, index: true }, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
+  password: String, resetHash: String, resetExp: Date, otpHash: String, otpExp: Date,
+  otpAttempts: { type: Number, default: 0 }, otpSentAt: Date,
+  appleSub: { type: String, index: true }, role: { type: String, enum: ['patient', 'clinician'], default: 'patient' },
   phone: String, state: String, clinic: String, clinicKey: String, license: String, share: { type: Boolean, default: true }, research: { type: Boolean, default: false },
   consentAt: Date, fails: { type: Number, default: 0 }, lockUntil: Date,
   refreshHash: String, refreshExp: Date }, { timestamps: true }));
@@ -87,14 +125,33 @@ app.post('/api/auth/logout', w(async (req, res) => {
 app.post('/api/auth/forgot', w(async (req, res) => {
   const u = await User.findOne({ email: (req.body.email || '').toLowerCase() }), out = {};
   if (u) {
-    const t = crypto.randomBytes(24).toString('hex'); u.resetHash = sha(t); u.resetExp = Date.now() + 36e5; await u.save();
-    const link = `${process.env.BASE_URL || 'http://localhost:3000'}/?reset=${t}`;
-    if (process.env.SMTP_HOST) await require('nodemailer').createTransport({ host: process.env.SMTP_HOST, port: +process.env.SMTP_PORT || 587,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } }).sendMail({ from: '"FlareHaven" <no-reply@flarehaven.app>', to: u.email,
-      subject: 'Reset your FlareHaven password', text: `Reset your password (valid 1 hour): ${link}` });
-    else { console.log('RESET LINK:', link); if (!PROD) out.devToken = t; }
+    const code = String(crypto.randomInt(100000, 1000000));
+    u.otpHash = sha(code + SECRET); u.otpExp = new Date(Date.now() + 10 * 60e3);
+    u.otpAttempts = 0; u.otpSentAt = new Date(); await u.save();
+    try {
+      await sendMail(u.email, `${code} is your FlareHaven code`, 'Reset your password',
+        `<p>Hi ${String(u.name || 'there').replace(/[<>&]/g, '')}, use this code to reset your FlareHaven password:</p>
+         <p style="font-size:32px;letter-spacing:6px;font-weight:bold;color:#d4568c">${code}</p>
+         <p>It expires in 10 minutes. If you didn't request this, ignore this email — your password stays the same.</p>`);
+    } catch (e) { console.error('forgot mail failed:', e.message); }
+    if (!PROD) out.devCode = code;
   }
   res.json(out); // same response whether or not the email exists
+}));
+app.post('/api/auth/reset-otp', w(async (req, res) => {
+  const { email, code, password } = req.body;
+  if ((password || '').length < 8) return bad(res, 'Password needs at least 8 characters');
+  const u = await User.findOne({ email: (email || '').toLowerCase() });
+  if (!u || !u.otpHash) return bad(res, 'Invalid or expired code — request a new one');
+  if (u.otpAttempts >= 5 || u.otpExp < new Date()) return bad(res, 'Code expired — request a new one');
+  if (sha(String(code || '') + SECRET) !== u.otpHash) {
+    u.otpAttempts += 1; await u.save();
+    return bad(res, 'That code is not correct');
+  }
+  u.password = await bcrypt.hash(password, 12);
+  u.otpHash = u.otpExp = u.otpSentAt = undefined; u.otpAttempts = 0;
+  u.resetHash = u.resetExp = undefined;
+  await u.save(); res.json({ ok: true });
 }));
 app.post('/api/auth/reset', w(async (req, res) => {
   const { token: t, password } = req.body;

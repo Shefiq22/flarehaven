@@ -367,8 +367,10 @@ class Store extends ChangeNotifier {
   Future<Map<String, dynamic>> patientDetail(String id) => api('/clinician/patients/$id');
   Future<void> saveDx(String id, Map<String, dynamic> b) => api('/clinician/patients/$id/diagnosis', b);
   Future<void> saveNote(String id, Map<String, dynamic> b) => api('/clinician/patients/$id/notes', b);
-  Future<void> forgot(String email) => api('/auth/forgot', {'email': email});
-  Future<void> reset(String token, String password) => api('/auth/reset', {'token': token, 'password': password});
+  String resetEmail = '';
+  Future<Map<String, dynamic>> forgot(String email) => api('/auth/forgot', {'email': email});
+  Future<void> reset(String code, String password) =>
+      api('/auth/reset-otp', {'email': resetEmail, 'code': code, 'password': password});
 
   Future<Uint8List> exportCsv() async {
     final uri = Uri.parse('$apiUrl/api/clinician/export.csv');

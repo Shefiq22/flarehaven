@@ -263,8 +263,12 @@ class _ForgotScreenState extends State<ForgotScreen> {
   Future<void> _go() async {
     setState(() { _busy = true; _msg = ''; });
     try {
-      await widget.store.forgot(_e.text.trim());
-      if (mounted) setState(() { _msg = S.t('resetSent'); _err = false; });
+      final r = await widget.store.forgot(_e.text.trim());
+      widget.store.resetEmail = _e.text.trim();
+      if (mounted) {
+        widget.store.go(Screen.reset, d: 1);
+        if (r['devCode'] != null) Store.toastController.add('Dev code: ${r['devCode']}');
+      }
     } on ApiError catch (x) {
       if (mounted) setState(() { _msg = x.message; _err = true; });
     } finally {
