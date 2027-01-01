@@ -1,0 +1,33 @@
+workflows:
+  flarehaven-ios:
+    name: FlareHaven iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - apple_credentials
+      vars:
+        FLUTTER_VERSION: "3.x"
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "flutter.sdk=$HOME/programs/flutter" > "$CM_BUILD_DIR/frontend/android/local.properties"
+      - name: Flutter pub get
+        script: |
+          cd "$CM_BUILD_DIR/frontend"
+          flutter pub get
+      - name: Build IPA
+        script: |
+          cd "$CM_BUILD_DIR/frontend"
+          flutter build ipa --release \
+            --dart-define=API_URL=https://flarehaven-api.onrender.com \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=808189141851-tcomkmboacv48bcdgf5lin08b4d64kfk.apps.googleusercontent.com
+    artifacts:
+      - frontend/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
