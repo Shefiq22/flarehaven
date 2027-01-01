@@ -25,6 +25,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Add Google Sign-In URL scheme to Info.plist
+        if: ${{ vars.GOOGLE_IOS_CLIENT_ID != '' }}
+        run: |
+          PLIST=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string ${GOOGLE_IOS_CLIENT_ID}" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :GIDClientID ${GOOGLE_IOS_CLIENT_ID}" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string ${GOOGLE_IOS_REVERSED_CLIENT_ID}" "$PLIST" 2>/dev/null || true
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          GOOGLE_IOS_REVERSED_CLIENT_ID: ${{ vars.GOOGLE_IOS_REVERSED_CLIENT_ID }}
+
       - name: Build iOS without code signing
         run: flutter build ios --release --no-codesign --dart-define=API_URL=https://flarehaven-api.onrender.com --dart-define=GOOGLE_SERVER_CLIENT_ID=808189141851-tcomkmboacv48bcdgf5lin08b4d64kfk.apps.googleusercontent.com
 

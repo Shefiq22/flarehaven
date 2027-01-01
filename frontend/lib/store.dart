@@ -77,7 +77,7 @@ class Store extends ChangeNotifier {
   Map<String, dynamic>? user;
   ModelInfo? model;
   Screen screen = Screen.splash;
-  int quizStep = 0, dir = 1;
+  int quizStep = 0, dir = 1, quizRun = 0;
   Map<String, dynamic> answers = {};
   Map<String, dynamic>? result;
   Map<String, dynamic>? lastAnswers;
@@ -281,6 +281,8 @@ class Store extends ChangeNotifier {
 
   void logout() {
     _backStack.clear();
+    _meCache = null;
+    _diaryCache.clear();
     final rt = refresh;
     token = '';
     refresh = '';
@@ -300,7 +302,7 @@ class Store extends ChangeNotifier {
     if (lastAnswers?.isNotEmpty ?? false) {
       go(Screen.checkin);
     } else {
-      answers = {}; quizStep = 1; go(Screen.quiz);
+      answers = {}; quizStep = 1; quizRun++; go(Screen.quiz);
     }
   }
 
@@ -309,6 +311,7 @@ class Store extends ChangeNotifier {
     try {
       final r = await api('/assessments', {'answers': body});
       result = Map<String, dynamic>.from(r['assessment'] ?? {});
+      _invalidate();
     } on ApiOffline {
       if (model != null) {
         _queue.add(Map<String, dynamic>.from(body));
@@ -341,6 +344,7 @@ class Store extends ChangeNotifier {
   Future<void> saveProfile(Map<String, dynamic> b) async {
     final r = await api('/profile', b);
     user = Map<String, dynamic>.from(r['user'] ?? user ?? {});
+    _meCache = null;
     notifyListeners();
   }
 
@@ -354,15 +358,42 @@ class Store extends ChangeNotifier {
 
   // ---------- diary ----------
   Future<List<Map<String, dynamic>>> diary({int days = 120}) async {
+    final c = _diaryCache[days];
+    if (c != null && DateTime.now().difference(c.$2).inSeconds < 20) return c.$1;
     final r = await api('/diary?days=$days');
-    return (r['entries'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final list = (r['entries'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    _diaryCache[days] = (list, DateTime.now());
+    return list;
   }
 
-  Future<void> saveDiaryEntry(Map<String, dynamic> e) => api('/diary', e);
-  Future<void> deleteDiaryEntry(String id) => api('/diary/$id', null, 'DELETE');
+  Future<void> saveDiaryEntry(Map<String, dynamic> e) async {
+    await api('/diary', e);
+    _diaryCache.removeWhere((_, v) => true);
+  }
+
+  Future<void> deleteDiaryEntry(String id) async {
+    await api('/diary/$id', null, 'DELETE');
+    _diaryCache.removeWhere((_, v) => true);
+  }
+
+  // Short-lived caches so switching tabs doesn't refetch everything.
+  Map<String, dynamic>? _meCache;
+  DateTime _meAt = DateTime(0);
+  final _diaryCache = <int, (List<Map<String, dynamic>>, DateTime)>{};
+
+  void _invalidate() {
+    _meCache = null;
+    _diaryCache.clear();
+  }
 
   // ---------- misc ----------
-  Future<Map<String, dynamic>> me() => api('/me');
+  Future<Map<String, dynamic>> me() async {
+    if (_meCache != null && DateTime.now().difference(_meAt).inSeconds < 30) return _meCache!;
+    final r = await api('/me');
+    _meCache = r;
+    _meAt = DateTime.now();
+    return r;
+  }
   Future<Map<String, dynamic>> clinicianOverview() => api('/clinician/overview');
   Future<Map<String, dynamic>> patientDetail(String id) => api('/clinician/patients/$id');
   Future<void> saveDx(String id, Map<String, dynamic> b) => api('/clinician/patients/$id/diagnosis', b);

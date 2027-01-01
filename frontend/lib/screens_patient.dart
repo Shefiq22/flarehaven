@@ -49,18 +49,25 @@ class QuizScreen extends StatefulWidget {
 
 class _QuizScreenState extends State<QuizScreen> {
   final _ctrl = <String, TextEditingController>{};
+  int _qi = 0, _animDir = 1;
+  bool _advancing = false, _busy = false;
   String _err = '';
-  bool _busy = false;
 
   Store get s => widget.store;
-  int get step => s.quizStep;
   bool get guest => s.token.isEmpty;
-  int get first => guest ? 0 : 1;
 
-  List<List<dynamic>> get fields => [
-        for (final f in _steps[step]['f'] as List)
-          if (guest || (f[0] != 'consent' && f[0] != 'research')) f,
-      ];
+  /// Flat [stepIndex, field] pages. Guests answer all 6 steps; signed-in
+  /// users skip account creation (step 0) and the consent/research fields.
+  List<List<dynamic>> get _pages {
+    final out = <List<dynamic>>[];
+    for (var i = guest ? 0 : 1; i < _steps.length; i++) {
+      for (final f in _steps[i]['f'] as List) {
+        if (!guest && (f[0] == 'consent' || f[0] == 'research')) continue;
+        out.add([i, f]);
+      }
+    }
+    return out;
+  }
 
   @override
   void dispose() {
@@ -79,33 +86,66 @@ class _QuizScreenState extends State<QuizScreen> {
     return t == 'num' ? double.tryParse(txt) : txt;
   }
 
-  Future<void> _next() async {
-    // validate like web next()
-    for (final f in fields) {
-      final l = S.t(f[1] as String), t = f[2] as String;
-      final v = _val(f);
-      if (t != 'sl' && (v == null || v == '')) { setState(() => _err = S.t('pleaseAnswer', {'f': l})); return; }
-      if (t == 'num') {
-        final vn = v is num ? v.toDouble() : double.tryParse('$v') ?? double.nan;
-        if (vn < (f[3] as num) || vn > (f[4] as num)) {
-          setState(() => _err = S.t('between', {'f': l, 'a': '${f[3]}', 'b': '${f[4]}'})); return;
-        }
+  void _pick(String k, dynamic v) {
+    setState(() { s.answers[k] = v; _err = ''; });
+    // brief beat so the selection visibly registers, then slide to next
+    if (_advancing) return;
+    _advancing = true;
+    Future.delayed(const Duration(milliseconds: 320), () {
+      _advancing = false;
+      if (mounted) _go(1);
+    });
+  }
+
+  void _go(int d) {
+    final pages = _pages;
+    if (d > 0) {
+      final e = _validate(pages[_qi][1] as List);
+      if (e != null) { setState(() => _err = e); return; }
+      if (_qi >= pages.length - 1) { _finish(); return; }
+      setState(() { _qi++; _err = ''; _animDir = 1; });
+    } else {
+      if (_qi > 0) {
+        setState(() { _qi--; _err = ''; _animDir = -1; });
+      } else {
+        s.backOr(guest ? Screen.login : Screen.patientHome);
       }
     }
-    if (step == 5 && guest && s.answers['consent'] != 1) { setState(() => _err = S.t('agreeContinue')); return; }
-    if (step == 0) {
-      final email = _c('email').text.trim();
-      if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) { setState(() => _err = S.t('validEmail')); return; }
-      if (_c('password').text.length < 8) { setState(() => _err = S.t('password8')); return; }
+  }
+
+  String? _validate(List<dynamic> f) {
+    final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
+    dynamic v;
+    if (t == 'yn' || t == 'sl' || t == 'state') {
+      v = s.answers[k];
+    } else {
+      final txt = _c(k).text.trim();
+      v = txt.isEmpty ? null : (t == 'num' ? double.tryParse(txt) : txt);
     }
-    if (step < 5) {
-      s.quizStep++;
-      s.go(Screen.quiz);
-      setState(() => _err = '');
+    if (t != 'sl' && t != 'yn' && t != 'state' && (v == null || v == '')) {
+      return S.t('pleaseAnswer', {'f': label});
+    }
+    if (t == 'num') {
+      final vn = v is num ? v.toDouble() : double.tryParse('$v') ?? double.nan;
+      if (vn < (f[3] as num) || vn > (f[4] as num)) {
+        return S.t('between', {'f': label, 'a': '${f[3]}', 'b': '${f[4]}'});
+      }
+    }
+    if (k == 'email' && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(_c(k).text.trim())) return S.t('validEmail');
+    if (k == 'password' && _c(k).text.length < 8) return S.t('password8');
+    return null;
+  }
+
+  Future<void> _finish() async {
+    final pages = _pages;
+    if (guest && s.answers['consent'] != 1) {
+      final ci = pages.indexWhere((p) => (p[1] as List)[0] == 'consent');
+      setState(() { _qi = ci < 0 ? _qi : ci; _err = S.t('agreeContinue'); _animDir = -1; });
       return;
     }
-    // final step — collect answers
-    for (final f in fields) {
+    // collect every answered field into s.answers
+    for (final p in pages) {
+      final f = p[1] as List;
       final k = f[0] as String, t = f[2] as String;
       final v = _val(f);
       if (t == 'num') { if (v != null) s.answers[k] = v; }
@@ -150,51 +190,88 @@ class _QuizScreenState extends State<QuizScreen> {
     return o;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final st = _steps[step];
-    return FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        FHBack(
-          inline: true,
-          onTap: () {
-            if (step > first) { s.quizStep--; s.go(Screen.quiz, d: -1); }
-            else s.go(guest ? Screen.login : Screen.patientHome, d: -1);
-          },
-        ),
-        const Spacer(),
-        Text(S.t('stepOf', {'s': '${step + 1}'}), style: const TextStyle(fontSize: 13, color: kInk2, fontFamily: 'Poppins')),
-      ]),
-      const SizedBox(height: 10),
-      StepBar(step, 6),
-      const SizedBox(height: 28),
-      Text(st['e'] as String, style: const TextStyle(fontSize: 44)),
-      const SizedBox(height: 8),
-      Text(S.t(st['t'] as String), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
-      const SizedBox(height: 6),
-      Text(S.t(st['d'] as String), style: const TextStyle(color: kInk2, fontSize: 14, height: 1.5, fontFamily: 'Poppins')),
-      const SizedBox(height: 32),
-      for (final f in fields) _field(f),
-      SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFD6336C), fontSize: 13, fontFamily: 'Poppins'))),
-      const SizedBox(height: 10),
-      FHButton(step == 5 ? S.t('seeResult') : S.t('continue'), loading: _busy, onTap: _next),
-      const SizedBox(height: 40),
-    ]));
+  Widget _inputField(List<dynamic> f) {
+    final k = f[0] as String, t = f[2] as String;
+    return FHInput(
+      controller: _c(k),
+      obscure: t == 'password',
+      keyboard: t == 'num' ? TextInputType.number : (t == 'email' ? TextInputType.emailAddress : TextInputType.text),
+      onChanged: (v) => s.answers[k] = t == 'num' ? (v.isEmpty ? null : double.tryParse(v)) : v,
+    );
   }
 
-  Widget _field(List<dynamic> f) {
+  @override
+  Widget build(BuildContext context) {
+    final pages = _pages;
+    if (_qi >= pages.length) _qi = pages.length - 1;
+    final stepIdx = pages[_qi][0] as int;
+    final f = pages[_qi][1] as List;
+    final st = _steps[stepIdx];
     final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
-    return switch (t) {
-      'state' => StatePicker(value: s.answers[k]?.toString(), onPick: (v) => setState(() => s.answers[k] = v)),
-      'yn' => YesNo(label, value: s.answers[k] as int?, onPick: (v) => setState(() => s.answers[k] = v)),
-      'sl' => FHSlider(label, value: (s.answers[k] as num?)?.toDouble() ?? 0, onChanged: (v) => setState(() => s.answers[k] = v)),
-      'num' => FHInput(controller: _c(k), hint: label, keyboard: TextInputType.number,
-          onChanged: (v) => s.answers[k] = v.isEmpty ? null : double.tryParse(v)),
-      'email' => FHInput(controller: _c(k), hint: label,
-          keyboard: TextInputType.emailAddress, onChanged: (v) => s.answers[k] = v),
-      'password' => FHInput(controller: _c(k), hint: label, obscure: true, onChanged: (v) => s.answers[k] = v),
-      _ => FHInput(controller: _c(k), hint: label, onChanged: (v) => s.answers[k] = v),
-    };
+    final isFirstOfStep = _qi == 0 || (pages[_qi - 1][0] as int) != stepIdx;
+    final isLast = _qi == pages.length - 1;
+
+    final header = isFirstOfStep
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(st['e'] as String, style: const TextStyle(fontSize: 40)),
+            const SizedBox(height: 6),
+            Text(S.t(st['t'] as String), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
+            const SizedBox(height: 4),
+            Text(S.t(st['d'] as String), style: const TextStyle(color: kInk2, fontSize: 13.5, height: 1.5, fontFamily: 'Poppins')),
+          ])
+        : null;
+
+    // yes/no and state pick auto-advance on selection; sliders and text
+    // fields get an explicit continue button.
+    final Widget field;
+    VoidCallback? cta;
+    switch (t) {
+      case 'yn':
+        field = YesNo(label, bare: true, value: s.answers[k] as int?, onPick: (v) => _pick(k, v));
+        break;
+      case 'sl':
+        field = FHSlider(label, bare: true,
+            value: (s.answers[k] as num?)?.toDouble() ?? 0,
+            onChanged: (v) => setState(() => s.answers[k] = v));
+        cta = () => _go(1);
+        break;
+      case 'state':
+        field = FHSelect(value: s.answers[k]?.toString(), options: kStates, hint: S.t('selectState'),
+            onChanged: (v) { if (v != null) _pick(k, v); });
+        break;
+      default:
+        field = _inputField(f);
+        cta = () => _go(1);
+    }
+
+    final page = FHQuestionPage(
+      index: _qi + 1, total: pages.length,
+      onBack: () => _go(-1),
+      header: header,
+      error: _err,
+      busy: _busy,
+      cta: isLast ? S.t('seeResult') : S.t('continue'),
+      // auto-advance pages have no button — but if the final submit failed,
+      // surface a retry button so the user isn't stuck.
+      onCta: (cta != null || _err.isNotEmpty)
+          ? () { final cb = cta ?? () => _go(1); if (!_busy) cb(); }
+          : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: kInk, height: 1.35, fontFamily: 'Poppins')),
+        const SizedBox(height: 20),
+        field,
+      ]),
+    );
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => SlideTransition(
+        position: Tween(begin: Offset(_animDir * .07, 0), end: Offset.zero).animate(anim),
+        child: FadeTransition(opacity: anim, child: child)),
+      child: KeyedSubtree(key: ValueKey(_qi), child: page),
+    );
   }
 }
 
@@ -211,8 +288,9 @@ class CheckInScreen extends StatefulWidget {
 class _CheckInScreenState extends State<CheckInScreen> {
   final _ctrl = <String, TextEditingController>{};
   final _ans = <String, dynamic>{};
+  int _qi = 0, _animDir = 1;
+  bool _advancing = false, _busy = false;
   String _err = '';
-  bool _busy = false;
 
   Store get s => widget.store;
   Map<String, dynamic> get _base => s.lastAnswers ?? {};
@@ -256,18 +334,44 @@ class _CheckInScreenState extends State<CheckInScreen> {
     return t == 'num' ? double.tryParse(txt) : txt;
   }
 
-  Future<void> _submit() async {
-    for (final f in _fields) {
-      final l = S.t(f[1] as String), t = f[2] as String, v = _val(f);
-      if (t == 'sl' || t == 'yn') continue; // sliders/yes-no always have a value
-      if (v == null) { setState(() => _err = S.t('pleaseAnswer', {'f': l})); return; }
-      if (t == 'num') {
-        final vn = (v as num).toDouble();
-        if (vn < (f[3] as num) || vn > (f[4] as num)) {
-          setState(() => _err = S.t('between', {'f': l, 'a': '${f[3]}', 'b': '${f[4]}'})); return;
-        }
+  void _pick(String k, dynamic v) {
+    setState(() { _ans[k] = v; _err = ''; });
+    if (_advancing) return;
+    _advancing = true;
+    Future.delayed(const Duration(milliseconds: 320), () {
+      _advancing = false;
+      if (mounted) _go(1);
+    });
+  }
+
+  void _go(int d) {
+    if (d > 0) {
+      final e = _validate(_fields[_qi]);
+      if (e != null) { setState(() => _err = e); return; }
+      if (_qi >= _fields.length - 1) { _submit(); return; }
+      setState(() { _qi++; _err = ''; _animDir = 1; });
+    } else {
+      if (_qi > 0) {
+        setState(() { _qi--; _err = ''; _animDir = -1; });
+      } else {
+        s.backOr(Screen.patientHome);
       }
     }
+  }
+
+  String? _validate(List<dynamic> f) {
+    final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
+    if (t == 'yn' || t == 'sl') return null; // always have a value (base or pick)
+    final txt = _c(k).text.trim();
+    if (txt.isEmpty) return S.t('pleaseAnswer', {'f': label});
+    final vn = double.tryParse(txt);
+    if (vn == null || vn < (f[3] as num) || vn > (f[4] as num)) {
+      return S.t('between', {'f': label, 'a': '${f[3]}', 'b': '${f[4]}'});
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
     final merged = Map<String, dynamic>.from(_base);
     for (final f in _fields) {
       final k = f[0] as String, v = _val(f);
@@ -286,37 +390,62 @@ class _CheckInScreenState extends State<CheckInScreen> {
     }
   }
 
-  Widget _field(List<dynamic> f) {
-    final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
-    return switch (t) {
-      'yn' => YesNo(label, value: (_ans[k] ?? _base[k]) as int?, onPick: (v) => setState(() => _ans[k] = v)),
-      'sl' => FHSlider(label, value: ((_ans[k] ?? _base[k]) as num?)?.toDouble() ?? 0, onChanged: (v) => setState(() => _ans[k] = v)),
-      'num' => FHInput(controller: _c(k), hint: label, keyboard: TextInputType.number),
-      _ => FHInput(controller: _c(k), hint: label),
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FHScaffold(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        FHBack(inline: true, onTap: () => s.backOr(Screen.patientHome)),
-        const Spacer(),
-        Text(S.t('monthlyCheckin'), style: const TextStyle(fontSize: 13, color: kInk2, fontFamily: 'Poppins')),
+    final f = _fields[_qi];
+    final k = f[0] as String, label = S.t(f[1] as String), t = f[2] as String;
+    final isLast = _qi == _fields.length - 1;
+
+    final Widget field;
+    VoidCallback? cta;
+    switch (t) {
+      case 'yn':
+        field = YesNo(label, bare: true, value: (_ans[k] ?? _base[k]) as int?, onPick: (v) => _pick(k, v));
+        break;
+      case 'sl':
+        field = FHSlider(label, bare: true,
+            value: ((_ans[k] ?? _base[k]) as num?)?.toDouble() ?? 0,
+            onChanged: (v) => setState(() => _ans[k] = v));
+        cta = () => _go(1);
+        break;
+      default:
+        field = FHInput(controller: _c(k), keyboard: TextInputType.number,
+            onChanged: (v) => _ans[k] = v.isEmpty ? null : double.tryParse(v));
+        cta = () => _go(1);
+    }
+
+    final page = FHQuestionPage(
+      index: _qi + 1, total: _fields.length,
+      onBack: () => _go(-1),
+      error: _err,
+      busy: _busy,
+      cta: isLast ? S.t('seeResult') : S.t('continue'),
+      onCta: cta == null ? null : () { final cb = cta!; if (!_busy) cb(); },
+      header: _qi == 0
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('🌸', style: TextStyle(fontSize: 40)),
+              const SizedBox(height: 6),
+              Text(S.t('checkin'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
+              const SizedBox(height: 4),
+              Text(S.t('checkinSub'), style: const TextStyle(color: kInk2, fontSize: 13.5, height: 1.5, fontFamily: 'Poppins')),
+            ])
+          : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: kInk, height: 1.35, fontFamily: 'Poppins')),
+        const SizedBox(height: 20),
+        field,
       ]),
-      const SizedBox(height: 10),
-      Text('🌸', style: const TextStyle(fontSize: 40)),
-      const SizedBox(height: 8),
-      Text(S.t('checkin'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
-      const SizedBox(height: 6),
-      Text(S.t('checkinSub'), style: const TextStyle(color: kInk2, fontSize: 14, height: 1.5, fontFamily: 'Poppins')),
-      const SizedBox(height: 22),
-      for (final f in _fields) _field(f),
-      SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFD6336C), fontSize: 13, fontFamily: 'Poppins'))),
-      const SizedBox(height: 10),
-      FHButton(S.t('seeResult'), loading: _busy, onTap: _submit),
-      const SizedBox(height: 30),
-    ])));
+    );
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => SlideTransition(
+        position: Tween(begin: Offset(_animDir * .07, 0), end: Offset.zero).animate(anim),
+        child: FadeTransition(opacity: anim, child: child)),
+      child: KeyedSubtree(key: ValueKey(_qi), child: page),
+    );
   }
 }
 

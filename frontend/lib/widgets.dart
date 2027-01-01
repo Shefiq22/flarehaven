@@ -311,7 +311,7 @@ class FHStatTile extends StatelessWidget {
         child: Column(children: [
           Text(emoji, style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: color, fontFamily: 'Poppins')),
+          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: pillInk(color), fontFamily: 'Poppins')),
           const SizedBox(height: 2),
           Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: kInk3, fontFamily: 'Poppins')),
         ]),
@@ -331,7 +331,7 @@ class FHSeverityBar extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text(label, style: const TextStyle(fontSize: 12.5, color: kInk, fontFamily: 'Poppins')),
-            Text(trailing ?? '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color, fontFamily: 'Poppins')),
+            Text(trailing ?? '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: pillInk(color), fontFamily: 'Poppins')),
           ]),
           const SizedBox(height: 6),
           ClipRRect(
@@ -440,7 +440,7 @@ class FHWeekStrip extends StatelessWidget {
                 Container(
                   height: 54,
                   alignment: Alignment.bottomCenter,
-                  decoration: BoxDecoration(color: const Color(0x143B2334), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: const Color(0x12D4568C), borderRadius: BorderRadius.circular(8)),
                   child: FractionallySizedBox(
                     heightFactor: (painByDay[_key(days[i])] ?? 0) / 10,
                     child: Container(
@@ -555,8 +555,8 @@ class FHLabel extends StatelessWidget {
 
 /// Yes/No segmented buttons used across the quiz.
 class YesNo extends StatelessWidget {
-  final String label; final int? value; final ValueChanged<int> onPick;
-  const YesNo(this.label, {super.key, this.value, required this.onPick});
+  final String label; final int? value; final ValueChanged<int> onPick; final bool bare;
+  const YesNo(this.label, {super.key, this.value, required this.onPick, this.bare = false});
   @override
   Widget build(BuildContext context) {
     Widget btn(String txt, int v) {
@@ -564,19 +564,19 @@ class YesNo extends StatelessWidget {
       return Expanded(child: GestureDetector(
         onTap: () => onPick(v),
         child: AnimatedContainer(duration: const Duration(milliseconds: 250),
-          padding: const EdgeInsets.symmetric(vertical: 13),
+          padding: const EdgeInsets.symmetric(vertical: 15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             gradient: on ? const LinearGradient(colors: [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
             border: Border.all(color: on ? Colors.transparent : kInk4),
-            color: on ? null : Colors.transparent,
+            color: on ? null : kCard,
             boxShadow: on ? [BoxShadow(color: kR.withOpacity(.4), blurRadius: 16)] : null),
-          child: Center(child: Text(txt, style: const TextStyle(color: kInk, fontSize: 15, fontFamily: 'Poppins'))),
+          child: Center(child: Text(txt, style: TextStyle(color: on ? kInk : kInk2, fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Poppins'))),
         ),
       ));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins'))),
+      if (!bare) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins'))),
       Row(children: [btn(S.t('yes'), 1), const SizedBox(width: 10), btn(S.t('no'), 0)]),
       const SizedBox(height: 14),
     ]);
@@ -584,20 +584,24 @@ class YesNo extends StatelessWidget {
 }
 
 class FHSlider extends StatelessWidget {
-  final String label; final double value; final ValueChanged<double> onChanged;
-  const FHSlider(this.label, {super.key, required this.value, required this.onChanged});
+  final String label; final double value; final ValueChanged<double> onChanged; final bool bare;
+  const FHSlider(this.label, {super.key, required this.value, required this.onChanged, this.bare = false});
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (bare)
+        Padding(padding: const EdgeInsets.only(bottom: 10),
+            child: Text('${value.round()}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: pillInk(kO), fontFamily: 'Poppins')))
+      else
       Padding(padding: const EdgeInsets.only(bottom: 4),
           child: RichText(text: TextSpan(children: [
             TextSpan(text: '$label: ', style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins')),
-            TextSpan(text: '${value.round()}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kO, fontFamily: 'Poppins')),
+            TextSpan(text: '${value.round()}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: pillInk(kO), fontFamily: 'Poppins')),
           ]))),
       SliderTheme(
         data: SliderTheme.of(context).copyWith(
-          activeTrackColor: kR, inactiveTrackColor: kInk,
-          thumbColor: kInk, overlayColor: kR.withOpacity(.2), trackHeight: 8,
+          activeTrackColor: kR, inactiveTrackColor: const Color(0x22EC9A63),
+          thumbColor: kR, overlayColor: kR.withOpacity(.2), trackHeight: 8,
           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14)),
         child: Slider(min: 0, max: 10, divisions: 10, value: value, onChanged: onChanged),
       ),
@@ -762,13 +766,29 @@ class FHChips extends StatelessWidget {
       ]);
 }
 
+/// Darken a bright accent colour into a readable text shade for light cards.
+Color pillInk(Color c) {
+  final h = HSLColor.fromColor(c);
+  return h.withLightness(h.lightness.clamp(0.26, 0.40))
+      .withSaturation(h.saturation.clamp(0.45, 0.80))
+      .toColor();
+}
+
 class FHPill extends StatelessWidget {
   final String text; final Color? color;
   const FHPill(this.text, {super.key, this.color});
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: const Color(0x223B2334), borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(fontSize: 11, color: color ?? kInk2, fontFamily: 'Poppins')));
+  Widget build(BuildContext context) {
+    final c = color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: c == null ? const Color(0x143B2334) : c.withOpacity(.15),
+        borderRadius: BorderRadius.circular(12),
+        border: c == null ? null : Border.all(color: c.withOpacity(.35)),
+      ),
+      child: Text(text, style: TextStyle(fontSize: 11, color: c == null ? kInk2 : pillInk(c), fontFamily: 'Poppins')));
+  }
 }
 
 class FHToggle extends StatelessWidget {
@@ -798,7 +818,7 @@ class FHSelect extends StatelessWidget {
       decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16),
           border: Border.all(color: kInk4)),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: kInk,
+        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: kCard,
         hint: Text(hint ?? '', style: const TextStyle(color: kInk3, fontFamily: 'Poppins')),
         style: const TextStyle(color: kInk, fontSize: 15, fontFamily: 'Poppins'),
         icon: const Icon(Icons.keyboard_arrow_down, color: kInk2),
@@ -871,6 +891,51 @@ String fhDate(dynamic d) {
   final dt = d is DateTime ? d : DateTime.tryParse('$d') ?? DateTime.now();
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+}
+
+/// One-question-at-a-time page layout — progress bar, optional step header,
+/// a single question widget, error line and an optional continue button.
+/// Used by the onboarding quiz and the monthly check-in so users never
+/// have to scroll through a long form.
+class FHQuestionPage extends StatelessWidget {
+  final int index;   // 1-based position
+  final int total;
+  final VoidCallback? onBack;
+  final Widget child; // the single question widget (label included by caller)
+  final String? error;
+  final bool busy;
+  final String? cta;
+  final VoidCallback? onCta;
+  final Widget? header;
+  const FHQuestionPage({super.key, required this.index, required this.total, required this.child,
+      this.onBack, this.error, this.busy = false, this.cta, this.onCta, this.header});
+
+  @override
+  Widget build(BuildContext context) => FHScaffold(child: FHScroll(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      if (onBack != null)
+        FHBack(inline: true, onTap: onBack!)
+      else
+        const SizedBox(width: 34, height: 40),
+      const Spacer(),
+      Text('$index / $total', style: const TextStyle(fontSize: 13, color: kInk2, fontFamily: 'Poppins')),
+    ]),
+    const SizedBox(height: 12),
+    ClipRRect(borderRadius: BorderRadius.circular(4), child: SizedBox(height: 6, child: Stack(children: [
+      Container(color: const Color(0x22EC9A63)),
+      FractionallySizedBox(widthFactor: total > 0 ? (index / total).clamp(0.0, 1.0) : 0,
+          child: Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [kR, kO])))),
+    ]))),
+    if (header != null) ...[const SizedBox(height: 24), header!],
+    const Spacer(),
+    child,
+    if ((error ?? '').isNotEmpty)
+      Padding(padding: const EdgeInsets.only(top: 12),
+          child: Text(error!, style: const TextStyle(color: Color(0xFFD6336C), fontSize: 13, fontFamily: 'Poppins'))),
+    if (onCta != null) ...[const SizedBox(height: 18), FHButton(cta ?? S.t('continue'), loading: busy, onTap: onCta)],
+    const Spacer(),
+    const SizedBox(height: 30),
+  ]));
 }
 
 /// Scrollable column that stretches to fill the viewport height so children

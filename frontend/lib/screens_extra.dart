@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'l10n.dart';
 import 'screens_chat.dart';
 import 'store.dart';
@@ -37,10 +38,13 @@ class _CycleScreenState extends State<CycleScreen> {
   bool _loading = true;
   Map<String, dynamic>? _me;
   List<Map<String, dynamic>> _entries = [];
+  late DateTime _calMonth;
 
   @override
   void initState() {
     super.initState();
+    final n = DateTime.now();
+    _calMonth = DateTime(n.year, n.month);
     _load();
   }
 
@@ -211,6 +215,21 @@ class _CycleScreenState extends State<CycleScreen> {
             ),
           ]),
         ])),
+        FHSectionTitle(S.t('cycleCalendar')),
+        FHCard(child: _CycleCalendar(
+          month: _calMonth,
+          lastStart: last?.start,
+          cycleLength: cycleLength,
+          fertileStart: fertileStart,
+          fertileEnd: fertileEnd,
+          ovulation: ovulation,
+          bleedingDays: {
+            for (final e in _entries)
+              if (['light', 'medium', 'heavy', 'spotting'].contains('${e['bleeding']}')) '${e['date']}',
+          },
+          today: todayOnly,
+          onMonth: (d) => setState(() => _calMonth = DateTime(_calMonth.year, _calMonth.month + d)),
+        )),
         FHSectionTitle(S.t('cyclePrediction')),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -262,7 +281,7 @@ class _CycleScreenState extends State<CycleScreen> {
 
   Widget _metric(String label, String value, String emoji, Color color) => Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        decoration: BoxDecoration(color: const Color(0x143B2334), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1A3B2334))),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x1A3B2334))),
         child: Column(children: [
           Text(emoji, style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 4),
@@ -271,6 +290,103 @@ class _CycleScreenState extends State<CycleScreen> {
           Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: kInk3, fontFamily: 'Poppins')),
         ]),
       );
+}
+
+/// Month grid calendar — predicted cycle phases (period / follicular /
+/// fertile / ovulation / luteal) plus actually-logged bleeding days.
+class _CycleCalendar extends StatelessWidget {
+  final DateTime month, today;
+  final DateTime? lastStart;
+  final int cycleLength, fertileStart, fertileEnd, ovulation;
+  final Set<String> bleedingDays;
+  final void Function(int delta) onMonth;
+  const _CycleCalendar({required this.month, required this.today, required this.lastStart,
+      required this.cycleLength, required this.fertileStart, required this.fertileEnd,
+      required this.ovulation, required this.bleedingDays, required this.onMonth});
+
+  int? _cycleDay(DateTime d) {
+    final b = lastStart;
+    if (b == null) return null;
+    final base = DateTime(b.year, b.month, b.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = day.difference(base).inDays;
+    return ((diff % cycleLength) + cycleLength) % cycleLength + 1;
+  }
+
+  String _key(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final first = DateTime(month.year, month.month);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final lead = first.weekday - 1; // Monday-first grid
+    const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    Widget cell(DateTime? d, {bool blank = false}) {
+      if (blank || d == null) return const SizedBox.shrink();
+      final cd = _cycleDay(d);
+      final logged = bleedingDays.contains(_key(d));
+      final isToday = d == today;
+      final isOvulation = cd == ovulation;
+      Color? bg;
+      if (logged) {
+        bg = const Color(0xFFE87FB0);
+      } else if (cd != null) {
+        if (cd <= 5) bg = kR.withOpacity(.22);
+        else if (isOvulation) bg = const Color(0xFFFBBF24).withOpacity(.6);
+        else if (cd >= fertileStart && cd <= fertileEnd) bg = const Color(0xFFFBBF24).withOpacity(.30);
+        else if (cd < fertileStart) bg = kO.withOpacity(.18);
+        else bg = const Color(0xFFA78BFA).withOpacity(.20);
+      }
+      return Container(
+        margin: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          color: bg ?? Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: isToday ? kO : Colors.transparent, width: isToday ? 1.8 : 1),
+        ),
+        child: Center(child: Text('${d.day}', style: TextStyle(
+          fontSize: 12, fontFamily: 'Poppins',
+          fontWeight: isToday || isOvulation || logged ? FontWeight.w700 : FontWeight.w400,
+          color: logged ? Colors.white : isOvulation ? pillInk(const Color(0xFFB45309)) : kInk))),
+      );
+    }
+
+    return Column(children: [
+      Row(children: [
+        IconButton(icon: const Icon(Icons.chevron_left, color: kInk2), onPressed: () => onMonth(-1), visualDensity: VisualDensity.compact),
+        Expanded(child: Text(DateFormat.yMMMM(S.loc).format(month), textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk, fontFamily: 'Poppins'))),
+        IconButton(icon: const Icon(Icons.chevron_right, color: kInk2), onPressed: () => onMonth(1), visualDensity: VisualDensity.compact),
+      ]),
+      Row(children: [for (final d in dows) Expanded(child: Center(child: Text(d, style: const TextStyle(fontSize: 10, color: kInk3, fontFamily: 'Poppins'))))]),
+      const SizedBox(height: 4),
+      GridView.count(
+        crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        childAspectRatio: 1.05,
+        children: [
+          for (var i = 0; i < lead; i++) cell(null, blank: true),
+          for (var d = 1; d <= daysInMonth; d++) cell(DateTime(month.year, month.month, d)),
+        ],
+      ),
+      const SizedBox(height: 10),
+      Wrap(spacing: 10, runSpacing: 6, alignment: WrapAlignment.center, children: [
+        _legend(kR.withOpacity(.5), S.t('calPeriod')),
+        _legend(kO.withOpacity(.4), S.t('calFollicular')),
+        _legend(const Color(0xFFFBBF24).withOpacity(.55), S.t('calFertile')),
+        _legend(const Color(0xFFFBBF24), S.t('calOvulation')),
+        _legend(const Color(0xFFA78BFA).withOpacity(.45), S.t('calLuteal')),
+        _legend(const Color(0xFFE87FB0), S.t('calLogged')),
+      ]),
+    ]);
+  }
+
+  Widget _legend(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+    const SizedBox(width: 4),
+    Text(label, style: const TextStyle(fontSize: 10, color: kInk2, fontFamily: 'Poppins')),
+  ]);
 }
 
 // ---------------------------------------------------------------------------

@@ -166,7 +166,8 @@ const socialUser = async (provider, idToken) => {
   if (provider === 'google') {
     const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
     const d = await r.json();
-    if (!r.ok || d.aud !== (process.env.GOOGLE_CLIENT_ID || '')) throw new Error('Google sign-in failed');
+    const auds = String(process.env.GOOGLE_CLIENT_IDS || process.env.GOOGLE_CLIENT_ID || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!r.ok || !auds.includes(d.aud)) throw new Error('Google sign-in failed');
     email = d.email; name = d.name || email.split('@')[0];
   } else if (provider === 'apple') {
     const [h, p, s] = String(idToken).split('.');

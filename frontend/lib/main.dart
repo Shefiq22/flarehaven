@@ -98,7 +98,7 @@ class _FHAppState extends State<FHApp> {
           final begin = Offset(forward ? .12 : -.12, 0);
           return FadeTransition(opacity: anim, child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(anim), child: child));
         },
-        child: KeyedSubtree(key: ValueKey('${s.screen.name}-${s.screen == Screen.quiz ? s.quizStep : 0}'), child: _screen(s)),
+        child: KeyedSubtree(key: ValueKey('${s.screen.name}-${s.screen == Screen.quiz ? s.quizRun : 0}'), child: _screen(s)),
       )),
     );
   }

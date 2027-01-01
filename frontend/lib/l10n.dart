@@ -140,6 +140,8 @@ class S {
     'cycleLengthLbl': 'Average cycle', 'cycleLengthDays': '{n} days', 'cyclePhase': 'Current phase',
     'cycleMenstrual': 'Menstrual', 'cycleFollicular': 'Follicular', 'cycleOvulation': 'Ovulation', 'cycleLuteal': 'Luteal',
     'day': 'day', 'days': 'days', 'daysLeft': '{n} days',
+    'cycleCalendar': 'Cycle calendar', 'calPeriod': 'Period', 'calFollicular': 'Follicular',
+    'calFertile': 'Fertile', 'calOvulation': 'Ovulation', 'calLuteal': 'Luteal', 'calLogged': 'Logged bleeding',
     'insightsTitle': 'Your insights', 'insightsSub': 'Patterns from your check-ins and diary.',
     'riskTrend': 'Risk trend', 'riskTrendSub': 'From your latest check-ins', 'painTrend': 'Pain trend',
     'painTrendSub': 'From your daily diary', 'symptomPatterns': 'Symptom patterns',
@@ -253,6 +255,7 @@ class S {
     'micUnavailable': 'Voice input is not available on this device',
     'messagePatient': 'Message patient',
     'voiceDone': 'Done ✓',
+    'voiceListening': 'Listening… tap the mic to stop. Try "go to cycle" or "check in".',
   };
 
   static const _fr = <String, String>{

@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n.dart';
 import 'store.dart';
@@ -17,23 +15,27 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3100))..forward();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..forward();
   bool _routed = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 3400), () async {
-      if (!mounted || _routed) return;
-      _routed = true;
-      final s = widget.store;
-      if (s.token.isNotEmpty) {
-        await s.restore(); // routes home or back to login
-      } else {
-        final prefs = await SharedPreferences.getInstance();
-        s.go(prefs.getBool('fh_seen') == true ? Screen.login : Screen.onboarding);
-      }
-    });
+    _boot();
+  }
+
+  /// Restore the session in parallel with the logo animation so a warm
+  /// server routes home in ~1.5s instead of splash + network serially.
+  Future<void> _boot() async {
+    final s = widget.store;
+    final hadToken = s.token.isNotEmpty;
+    final restoring = hadToken ? s.restore() : Future<void>.value();
+    await Future.wait([restoring, Future.delayed(const Duration(milliseconds: 1500))]);
+    if (!mounted || _routed) return;
+    _routed = true;
+    if (hadToken) return; // restore() already routed home or to login
+    final prefs = await SharedPreferences.getInstance();
+    s.go(prefs.getBool('fh_seen') == true ? Screen.login : Screen.onboarding, d: -1);
   }
 
   @override
@@ -187,24 +189,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _google() async {
     try {
+      const iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
       final g = GoogleSignIn.instance;
-      await g.initialize(serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'));
+      await g.initialize(
+        clientId: iosClientId.isEmpty ? null : iosClientId,
+        serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'));
       final acct = await g.authenticate();
       final idToken = acct.authentication.idToken;
       if (idToken == null) throw StateError('no token');
       await _social('google', idToken);
     } catch (_) {
       if (mounted) setState(() => _err = 'Google sign-in is not configured yet');
-    }
-  }
-
-  Future<void> _apple() async {
-    try {
-      final cred = await SignInWithApple.getAppleIDCredential(scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName]);
-      if (cred.identityToken == null) return;
-      await _social('apple', cred.identityToken!);
-    } catch (_) {
-      if (mounted) setState(() => _err = 'Apple sign-in is not available on this device');
     }
   }
 
@@ -223,20 +218,18 @@ class _LoginScreenState extends State<LoginScreen> {
       FHInput(controller: _p, hint: S.t('password'), obscure: true),
       SizedBox(height: 18, child: Text(_err, style: const TextStyle(color: Color(0xFFD6336C), fontSize: 13, fontFamily: 'Poppins'))),
       FHButton(S.t('login'), loading: _busy, onTap: _go),
-      const SizedBox(height: 24),
-      Row(children: [
-        Expanded(child: Divider(color: kInk.withValues(alpha: 0.2))),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(S.t('orContinueWith'), style: const TextStyle(color: kInk3, fontSize: 12, fontFamily: 'Poppins'))),
-        Expanded(child: Divider(color: kInk.withValues(alpha: 0.2))),
-      ]),
-      const SizedBox(height: 14),
-      Row(children: [
-        Expanded(child: _SocialBtn(icon: null, label: 'Google', google: true, onTap: _busy ? null : _google)),
-        if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS) ...[
-          const SizedBox(width: 10),
-          Expanded(child: _SocialBtn(icon: Icons.apple, label: 'Apple', onTap: _busy ? null : _apple)),
-        ],
-      ]),
+      // Social sign-in (Google/Apple) is disabled for now — re-enable by
+      // restoring the divider + _SocialBtn row below.
+      // const SizedBox(height: 24),
+      // Row(children: [
+      //   Expanded(child: Divider(color: kInk.withValues(alpha: 0.2))),
+      //   Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(S.t('orContinueWith'), style: const TextStyle(color: kInk3, fontSize: 12, fontFamily: 'Poppins'))),
+      //   Expanded(child: Divider(color: kInk.withValues(alpha: 0.2))),
+      // ]),
+      // const SizedBox(height: 14),
+      // Row(children: [
+      //   Expanded(child: _SocialBtn(icon: null, label: 'Google', google: true, onTap: _busy ? null : _google)),
+      // ]),
       const SizedBox(height: 22),
       GestureDetector(onTap: () => s.go(Screen.forgot), child: Center(child: Text(S.t('forgotPassword'), style: const TextStyle(color: kO, fontSize: 14, fontWeight: FontWeight.w500, fontFamily: 'Poppins')))),
       const SizedBox(height: 12),
@@ -356,7 +349,7 @@ class ChooseScreen extends StatelessWidget {
       Text(S.t('joinSub'), style: const TextStyle(color: kInk2, fontSize: 14, fontFamily: 'Poppins')),
       const SizedBox(height: 36),
       card('🌸', S.t('patientCardT'), S.t('patientCardD'), () {
-        store.answers = {}; store.quizStep = 0; store.go(Screen.quiz);
+        store.answers = {}; store.quizStep = 0; store.quizRun++; store.go(Screen.quiz);
       }),
       const SizedBox(height: 18),
       card('🩺', S.t('clinicianCardT'), S.t('clinicianCardD'), () => store.go(Screen.clinReg, d: -1)),
