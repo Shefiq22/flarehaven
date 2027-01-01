@@ -72,9 +72,9 @@ class _WellnessScreenState extends State<WellnessScreen> {
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => s.backOr(Screen.patientHome)),
       const SizedBox(height: 20),
-      Text(S.t('wellnessTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      Text(S.t('wellnessTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
       const SizedBox(height: 6),
-      Text(S.t('wellnessSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, height: 1.55, fontFamily: 'Poppins')),
+      Text(S.t('wellnessSub'), style: const TextStyle(color: kInk2, fontSize: 13, height: 1.55, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
       Expanded(child: ListView(children: [
         FHCard(child: Column(children: [
@@ -82,7 +82,7 @@ class _WellnessScreenState extends State<WellnessScreen> {
             YesNo(S.t(q.$2), value: _a[q.$1], onPick: (v) => setState(() => _a[q.$1] = v)),
         ])),
         const SizedBox(height: 8),
-        Text(S.t('wellnessDisclaimer'), style: const TextStyle(color: Color(0x66FFFFFF), fontSize: 11.5, height: 1.5, fontFamily: 'Poppins')),
+        Text(S.t('wellnessDisclaimer'), style: const TextStyle(color: kInk4, fontSize: 11.5, height: 1.5, fontFamily: 'Poppins')),
       ])),
       const SizedBox(height: 10),
       FHButton(S.t('seeWellnessResult'), loading: false,
@@ -97,15 +97,15 @@ class _WellnessScreenState extends State<WellnessScreen> {
     return FHScaffold(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       FHBack(onTap: () => setState(() => _done = false)),
       const SizedBox(height: 20),
-      Text(S.t('wellnessResults'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      Text(S.t('wellnessResults'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
       const SizedBox(height: 6),
-      Text(S.t('wellnessResultsSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, height: 1.5, fontFamily: 'Poppins')),
+      Text(S.t('wellnessResultsSub'), style: const TextStyle(color: kInk2, fontSize: 13, height: 1.5, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
       Expanded(child: ListView(children: [
         for (final c in order)
           Padding(padding: const EdgeInsets.only(bottom: 12), child: _condCard(c, icons[c] ?? '•')),
         const SizedBox(height: 8),
-        Text(S.t('wellnessDisclaimer'), style: const TextStyle(color: Color(0x66FFFFFF), fontSize: 11.5, height: 1.5, fontFamily: 'Poppins')),
+        Text(S.t('wellnessDisclaimer'), style: const TextStyle(color: kInk4, fontSize: 11.5, height: 1.5, fontFamily: 'Poppins')),
       ])),
       const SizedBox(height: 10),
       FHButton(S.t('retakeCheck'), onTap: () => setState(() { _done = false; _a.clear(); })),
@@ -120,13 +120,13 @@ class _WellnessScreenState extends State<WellnessScreen> {
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(S.t('cond_$cond'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
+          Expanded(child: Text(S.t('cond_$cond'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: kInk, fontFamily: 'Poppins'))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: v.color.withOpacity(.18), border: Border.all(color: v.color.withOpacity(.5))),
             child: Text(v.label, style: TextStyle(color: v.color, fontSize: 11, fontWeight: FontWeight.w600, fontFamily: 'Poppins'))),
         ]),
         const SizedBox(height: 6),
-        Text('${S.t('cond_${cond}D')} — ${v.note}', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, height: 1.5, fontFamily: 'Poppins')),
+        Text('${S.t('cond_${cond}D')} — ${v.note}', style: const TextStyle(color: kInk2, fontSize: 12, height: 1.5, fontFamily: 'Poppins')),
       ])),
     ]));
   }

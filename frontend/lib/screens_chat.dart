@@ -39,11 +39,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
         if (!popped) s.go(clinician ? Screen.clinicianHome : Screen.patientHome, d: -1);
       }),
       const SizedBox(height: 20),
-      Text(S.t('messagesTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+      Text(S.t('messagesTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
       const SizedBox(height: 4),
-      Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+      Text(S.t('messageClinicianSub'), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
       const SizedBox(height: 16),
-      Text(clinician ? S.t('patientsLabel') : S.t('yourClinicians'), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
+      Text(clinician ? S.t('patientsLabel') : S.t('yourClinicians'), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: kInk3, fontFamily: 'Poppins')),
       const SizedBox(height: 8),
       Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator(color: kR))
@@ -51,7 +51,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(
                   clinician ? S.t('noPatientThreads') : S.t('noClinicianThreads'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 14, height: 1.6, fontFamily: 'Poppins'))))
+                  style: const TextStyle(color: kInk3, fontSize: 14, height: 1.6, fontFamily: 'Poppins'))))
               : RefreshIndicator(
                   onRefresh: _load,
                   color: kR,
@@ -70,19 +70,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            Expanded(child: Text('${u['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins'))),
+                            Expanded(child: Text('${u['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: kInk, fontFamily: 'Poppins'))),
                             if (u['role'] == 'clinician') FHPill(S.t('clinician')),
                           ]),
                           const SizedBox(height: 3),
                           Text('${t['last']}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12.5, fontFamily: 'Poppins')),
+                              style: const TextStyle(color: kInk3, fontSize: 12.5, fontFamily: 'Poppins')),
                         ])),
                         if (unread > 0)
                           Container(margin: const EdgeInsets.only(left: 8), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(shape: BoxShape.circle, color: kR),
-                            child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'Poppins'))),
+                            child: Text('$unread', style: const TextStyle(color: kInk, fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'Poppins'))),
                         const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+                        const Icon(Icons.chevron_right, color: kInk3, size: 18),
                       ]));
                     }))),
     ]));
@@ -225,9 +225,9 @@ class _ChatScreenState extends State<ChatScreen> {
           FHAvatar(_ai ? '✨' : title, size: 36),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white, fontFamily: 'Poppins')),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: kInk, fontFamily: 'Poppins')),
             Text(_ai ? S.t('assistantTag') : '${widget.peer?['role'] == 'clinician' ? S.t('clinician') : S.t('patient')}${widget.peer?['clinic'] != null ? ' · ${widget.peer?['clinic']}' : ''}',
-                style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+                style: const TextStyle(color: kInk3, fontSize: 11.5, fontFamily: 'Poppins')),
           ])),
         ])),
         // messages
@@ -241,7 +241,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (i == _msgs.length) {
                     return Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16)),
+                            decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16)),
                             child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kR)))));
                   }
                   final m = _msgs[i];
@@ -256,25 +256,25 @@ class _ChatScreenState extends State<ChatScreen> {
                           topLeft: const Radius.circular(18), topRight: const Radius.circular(18),
                           bottomLeft: Radius.circular(m.me ? 18 : 4), bottomRight: Radius.circular(m.me ? 4 : 18)),
                         gradient: m.me ? const LinearGradient(colors: [kR, kO]) : null,
-                        color: m.me ? null : const Color(0x1FFFFFFF),
-                        border: m.me ? null : Border.all(color: const Color(0x1AFFFFFF)),
+                        color: m.me ? null : kInk,
+                        border: m.me ? null : Border.all(color: const Color(0x1A3B2334)),
                       ),
-                      child: Text(m.text, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4, fontFamily: 'Poppins')),
+                      child: Text(m.text, style: const TextStyle(color: kInk, fontSize: 14, height: 1.4, fontFamily: 'Poppins')),
                     ),
                   );
                 })),
         // input
         SafeArea(top: false, child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          decoration: const BoxDecoration(color: Color(0xCC14101F), border: Border(top: BorderSide(color: Color(0x14FFFFFF)))),
+          decoration: const BoxDecoration(color: Color(0xCCFFFFFF), border: Border(top: BorderSide(color: Color(0x143B2334)))),
           child: Row(children: [
             Expanded(child: TextField(
               controller: _input,
               minLines: 1, maxLines: 4,
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontFamily: 'Poppins'),
+              style: const TextStyle(color: kInk, fontSize: 14, fontFamily: 'Poppins'),
               decoration: InputDecoration(
-                hintText: S.t('typeMessage'), hintStyle: const TextStyle(color: Color(0x80FFFFFF)),
-                filled: true, fillColor: const Color(0x1FFFFFFF),
+                hintText: S.t('typeMessage'), hintStyle: const TextStyle(color: kInk3),
+                filled: true, fillColor: kInk,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
               ),
@@ -285,16 +285,16 @@ class _ChatScreenState extends State<ChatScreen> {
               onTap: _mic,
               child: AnimatedContainer(duration: const Duration(milliseconds: 200), width: 44, height: 44,
                 decoration: BoxDecoration(shape: BoxShape.circle,
-                  color: _listening ? kR : const Color(0x1FFFFFFF),
-                  border: Border.all(color: _listening ? Colors.transparent : const Color(0x2EFFFFFF))),
-                child: Icon(_listening ? Icons.stop : Icons.mic, color: _listening ? Colors.white : const Color(0xCCFFFFFF), size: 20)),
+                  color: _listening ? kR : kInk,
+                  border: Border.all(color: _listening ? Colors.transparent : kInk4)),
+                child: Icon(_listening ? Icons.stop : Icons.mic, color: _listening ? kInk : kInk, size: 20)),
             ),
             const SizedBox(width: 8),
             GestureDetector(
               onTap: _send,
               child: Container(width: 44, height: 44,
                 decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [kR, kO])),
-                child: const Icon(Icons.send, color: Colors.white, size: 18)),
+                child: const Icon(Icons.send, color: kInk, size: 18)),
             ),
           ]),
         )),

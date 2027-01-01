@@ -58,7 +58,7 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
         tween: Tween(begin: 0, end: value.toDouble()), duration: const Duration(milliseconds: 900),
         builder: (_, v, __) => Text('${v.round()}', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: color, fontFamily: 'Poppins'))),
       const SizedBox(height: 2),
-      Text(label, style: const TextStyle(fontSize: 11, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+      Text(label, style: const TextStyle(fontSize: 11, color: kInk2, fontFamily: 'Poppins')),
     ])));
 
     return FHScaffold(child: Stack(children: [
@@ -66,8 +66,8 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(S.t('welcomeBackC'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
-            Text('${S.t('dr')}${(user['name']?.toString() ?? '').split(' ').last}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+            Text(S.t('welcomeBackC'), style: const TextStyle(color: kInk2, fontSize: 14, fontFamily: 'Poppins')),
+            Text('${S.t('dr')}${(user['name']?.toString() ?? '').split(' ').last}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
           ]),
           Row(children: [
             VoiceButton(store: s),
@@ -82,21 +82,21 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-              color: const Color(0x1FFFFFFF), border: Border.all(color: const Color(0x1AFFFFFF))),
+              color: kCard, border: Border.all(color: const Color(0x1A3B2334))),
             child: Row(children: [
               const Text('💬', style: TextStyle(fontSize: 24)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(S.t('messagesTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
-                Text(S.t('messageClinicianSub'), style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11.5, fontFamily: 'Poppins')),
+                Text(S.t('messagesTitle'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
+                Text(S.t('messageClinicianSub'), style: const TextStyle(color: kInk3, fontSize: 11.5, fontFamily: 'Poppins')),
               ])),
-              const Icon(Icons.chevron_right, color: Color(0x80FFFFFF), size: 18),
+              const Icon(Icons.chevron_right, color: kInk3, size: 18),
             ]),
           ),
         ),
         const SizedBox(height: 4),
         Row(children: [
-          statCard(S.t('patientsLbl'), (stats['total'] as num?) ?? 0, Colors.white),
+          statCard(S.t('patientsLbl'), (stats['total'] as num?) ?? 0, kInk),
           const SizedBox(width: 12),
           statCard(S.t('higherRiskLbl'), high, const Color(0xFFF87171)),
         ]),
@@ -108,7 +108,7 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
         ]),
         const SizedBox(height: 6),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('riskDist'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('riskDist'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 12),
           ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(height: 12, child: Row(children: [
             _seg(high / (total == 0 ? 1 : total), const Color(0xFFF87171)),
@@ -116,20 +116,20 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
             _seg(low / (total == 0 ? 1 : total), const Color(0xFF3ECF8E)),
           ]))),
           const SizedBox(height: 8),
-          Text(S.t('distSub'), style: const TextStyle(fontSize: 11, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+          Text(S.t('distSub'), style: const TextStyle(fontSize: 11, color: kInk2, fontFamily: 'Poppins')),
         ])),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('dxModel'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('dxModel'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 6),
-          Text(S.t('awaitingDx', {'a': '$awaiting', 'l': '$labelled'}), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+          Text(S.t('awaitingDx', {'a': '$awaiting', 'l': '$labelled'}), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
           const SizedBox(height: 10),
           ClipRRect(borderRadius: BorderRadius.circular(12), child: Container(height: 12,
               decoration: const BoxDecoration(gradient: LinearGradient(colors: [kR, kO])),
               child: FractionallySizedBox(widthFactor: (labelled / 300).clamp(0, 1), alignment: Alignment.centerLeft,
-                  child: Container(color: const Color(0x33FFFFFF))))),
+                  child: Container(color: kInk4)))),
           const SizedBox(height: 8),
           Text('${S.t('modelLbl')} ${model['version'] ?? 'n/a'} · ${S.t('auroc')} ${model['auroc'] ?? 'n/a'} · ${isSynth ? S.t('trainedSim') : S.t('trainedReal')}',
-              style: const TextStyle(fontSize: 11, color: Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+              style: const TextStyle(fontSize: 11, color: kInk2, fontFamily: 'Poppins')),
           const SizedBox(height: 12),
           FHButton(S.t('exportCsv'), onTap: () async {
             try {
@@ -145,9 +145,9 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
           }),
         ])),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('needsAttention'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('needsAttention'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 6),
-          if (hiList.isEmpty) Text(S.t('noHighRisk'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+          if (hiList.isEmpty) Text(S.t('noHighRisk'), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
           for (final p in hiList) _prow(p),
         ])),
       ])),
@@ -165,9 +165,9 @@ class _ClinicianHomeScreenState extends State<ClinicianHomeScreen> {
       FHAvatar(p['name']?.toString(), size: 40),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+        Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
         Text('${S.t('checkins', {'n': '${p['checkins'] ?? 0}'})}${p['date'] != null ? ' · ${fhDate(p['date'])}' : ''}',
-            style: const TextStyle(fontSize: 11, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+            style: const TextStyle(fontSize: 11, color: kInk3, fontFamily: 'Poppins')),
       ])),
       if (p['dx'] != null) Padding(padding: const EdgeInsets.only(right: 6),
           child: FHPill(p['dx'] == 'confirmed' ? S.t('dxDone') : p['dx'] == 'ruled_out' ? S.t('dxCleared') : S.t('dxPending'))),
@@ -215,9 +215,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
         ('${p['name']}${p['email']}').toLowerCase().contains(_q.toLowerCase()) && (_filter.isEmpty || p['band'] == _filter)).toList();
     return FHScaffold(child: Stack(children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(S.t('patients'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+        Text(S.t('patients'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
         const SizedBox(height: 4),
-        Text(S.t('patientsSub'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+        Text(S.t('patientsSub'), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
         const SizedBox(height: 14),
         FHInput(hint: S.t('searchHint'), onChanged: (v) => setState(() => _q = v)),
         FHSelect(
@@ -233,7 +233,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
         Expanded(child: _loading
             ? const Center(child: CircularProgressIndicator(color: kR))
             : ListView(children: [
-                if (filtered.isEmpty) Text(S.t('noPatients'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, fontFamily: 'Poppins')),
+                if (filtered.isEmpty) Text(S.t('noPatients'), style: const TextStyle(color: kInk2, fontSize: 14, fontFamily: 'Poppins')),
                 for (final p in filtered) _prow(p),
                 const SizedBox(height: 100),
               ])),
@@ -248,9 +248,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
       FHAvatar(p['name']?.toString(), size: 40),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+        Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
         Text('${S.t('checkins', {'n': '${p['checkins'] ?? 0}'})}${p['date'] != null ? ' · ${fhDate(p['date'])}' : ''}',
-            style: const TextStyle(fontSize: 11, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+            style: const TextStyle(fontSize: 11, color: kInk3, fontFamily: 'Poppins')),
       ])),
       if (p['dx'] != null) Padding(padding: const EdgeInsets.only(right: 6),
           child: FHPill(p['dx'] == 'confirmed' ? S.t('dxDone') : p['dx'] == 'ruled_out' ? S.t('dxCleared') : S.t('dxPending'))),
@@ -339,9 +339,9 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           FHAvatar(patient['name']?.toString(), size: 56),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${patient['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+            Text('${patient['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
             Text('${patient['email']}${patient['phone'] != null && '${patient['phone']}'.isNotEmpty ? ' · ${patient['phone']}' : ''}',
-                style: const TextStyle(fontSize: 12, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+                style: const TextStyle(fontSize: 12, color: kInk3, fontFamily: 'Poppins')),
           ])),
         ]),
         const SizedBox(height: 16),
@@ -349,43 +349,43 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           FHCard(padding: const EdgeInsets.symmetric(vertical: 20), child: Column(children: [
             Center(child: RingGauge((latest['probability'] as num?)?.toDouble() ?? 0, latest['band']?.toString() ?? 'low')),
             const SizedBox(height: 6),
-            Text(fhDate(latest['createdAt']), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+            Text(fhDate(latest['createdAt']), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
           ])),
           FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(S.t('reportedSymptoms'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+            Text(S.t('reportedSymptoms'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
             const SizedBox(height: 10),
             FHChips(symptoms),
           ])),
           if (((latest['drivers'] as List?) ?? []).isNotEmpty)
             FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(S.t('modelDrivers'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+              Text(S.t('modelDrivers'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
               const SizedBox(height: 10),
               FHChips((latest['drivers'] as List).map((e) => '$e').toList()),
             ])),
         ] else
-          FHCard(child: Text(S.t('noCheckinYet'), style: const TextStyle(color: Color(0xB3FFFFFF), fontFamily: 'Poppins'))),
+          FHCard(child: Text(S.t('noCheckinYet'), style: const TextStyle(color: kInk2, fontFamily: 'Poppins'))),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('trend'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('trend'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 8),
-          if (assessments.isEmpty) Text(S.t('noCheckins'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
+          if (assessments.isEmpty) Text(S.t('noCheckins'), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
           for (final x in assessments)
             Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(fhDate(x['createdAt']), style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+              Text(fhDate(x['createdAt']), style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins')),
               FHPill('${bandInfo(x['band']?.toString() ?? 'low').label} · ${(((x['probability'] as num?) ?? 0) * 100).round()}%', color: bandInfo(x['band']?.toString() ?? 'low').color),
             ])),
         ])),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('confirmedDx'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('confirmedDx'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 8),
           Builder(builder: (_) {
             final dx = (latest?['dx'] as Map?)?.cast<String, dynamic>();
             if (dx?['status'] != null) {
               return Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(
                 '${dx!['status'].toString().replaceAll('_', ' ')}${dx['method'] != null ? ' · ${dx['method']}' : ''}${dx['stage'] != null && '${dx['stage']}'.isNotEmpty ? ' · ${S.t('stageNA').split(':').first} ${dx['stage']}' : ''} · ${fhDate(dx['at'])}',
-                style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')));
+                style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')));
             }
             return Padding(padding: const EdgeInsets.only(bottom: 8),
-                child: Text(S.t('dxNotRecorded'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')));
+                child: Text(S.t('dxNotRecorded'), style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')));
           }),
           if (latest != null) ...[
             FHSelect(value: _dxStatus == 'confirmed' ? S.t('dxConfirmed') : _dxStatus == 'ruled_out' ? S.t('dxRuledOut') : S.t('dxPending'),
@@ -398,7 +398,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           ],
         ])),
         FHCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(S.t('clinicalNotes'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white, fontFamily: 'Poppins')),
+          Text(S.t('clinicalNotes'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: kInk, fontFamily: 'Poppins')),
           const SizedBox(height: 10),
           FHSelect(value: _noteStatus == 'reviewed' ? S.t('statusReviewed') : _noteStatus == 'follow-up' ? S.t('statusFollowUp') : S.t('statusReferred'),
               options: [S.t('statusReviewed'), S.t('statusFollowUp'), S.t('statusReferred')],
@@ -408,12 +408,12 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           for (final n in notes) Padding(padding: const EdgeInsets.only(top: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             FHPill(n['status']?.toString() ?? 'reviewed'),
             const SizedBox(height: 4),
-            Text('${n['text']}', style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 13, fontFamily: 'Poppins')),
-            Text('— ${(n['clinician'] as Map?)?['name'] ?? 'Clinician'} · ${fhDate(n['createdAt'])}', style: const TextStyle(color: Color(0x80FFFFFF), fontSize: 11, fontFamily: 'Poppins')),
+            Text('${n['text']}', style: const TextStyle(color: kInk2, fontSize: 13, fontFamily: 'Poppins')),
+            Text('— ${(n['clinician'] as Map?)?['name'] ?? 'Clinician'} · ${fhDate(n['createdAt'])}', style: const TextStyle(color: kInk3, fontSize: 11, fontFamily: 'Poppins')),
           ])),
         ])),
         const SizedBox(height: 10),
-        FHButton('💬 ${S.t('messagePatient')}', bg: const Color(0xFF37294F), onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        FHButton('💬 ${S.t('messagePatient')}', bg: kV, onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => ChatScreen(store: s, peer: {'id': '${patient['_id']}', 'name': '${patient['name']}', 'role': 'patient', 'clinic': '${s.user?['clinic'] ?? ''}'})))),
       ])),
       Positioned(left: 14, right: 14, bottom: 0, child: FHNav(selected: 1, clinician: true, store: s)),

@@ -86,7 +86,7 @@ class _FHAppState extends State<FHApp> {
       theme: ThemeData(
         fontFamily: 'Poppins',
         scaffoldBackgroundColor: kBg,
-        colorScheme: const ColorScheme.dark(primary: kR, secondary: kO, surface: kTop),
+        colorScheme: const ColorScheme.light(primary: kR, secondary: kO, surface: kTop),
         useMaterial3: true,
       ),
       home: FHToastHost(child: AnimatedSwitcher(

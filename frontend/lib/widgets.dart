@@ -4,13 +4,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'l10n.dart';
 import 'store.dart';
 
-const Color kR = Color(0xFFE87FB0);
-const Color kO = Color(0xFFF5C6A4);
-const Color kV = Color(0xFFB9A5F0);
-const Color kBg = Color(0xFF14101F);
-const Color kTop = Color(0xFF1C1628);
-const Color kMid = Color(0xFF282040);
-const Color kBot = Color(0xFF37294F);
+const Color kR = Color(0xFFD4568C);
+const Color kO = Color(0xFFEC9A63);
+const Color kV = Color(0xFF8B6FD8);
+const Color kBg = Color(0xFFFBF0F5);
+const Color kTop = Color(0xFFFFF7FA);
+const Color kMid = Color(0xFFFBE7F0);
+const Color kBot = Color(0xFFF6D5E4);
+
+/// Light-theme ink scale (replaces the old white-alpha text colours).
+const Color kInk = Color(0xFF3B2334);
+const Color kInk2 = Color(0xB33B2334);
+const Color kInk3 = Color(0x8A3B2334);
+const Color kInk4 = Color(0x593B2334);
+const Color kLine = Color(0x143B2334);
+const Color kCard = Color(0xFFFFFFFF);
 
 LinearGradient get kBgGradient => const LinearGradient(
     begin: Alignment.topLeft, end: Alignment.bottomRight,
@@ -132,9 +140,9 @@ class _ParticlePainter extends CustomPainter {
   _ParticlePainter(this.ps);
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x66FFFFFF)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    final paint = Paint()..color = kInk4..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     for (final p in ps) {
-      canvas.drawCircle(Offset(p.x, p.y), p.r, paint..color = const Color(0x66FFFFFF));
+      canvas.drawCircle(Offset(p.x, p.y), p.r, paint..color = kInk4);
     }
   }
 
@@ -163,7 +171,7 @@ class _BurstOverlayState extends State<BurstOverlay> with SingleTickerProviderSt
     _parts = List.generate(90, (_) {
       final a = rnd.nextDouble() * 2 * math.pi, s = rnd.nextDouble() * 7 + 2;
       return _B(math.cos(a) * s, math.sin(a) * s - 3, rnd.nextDouble() * 3 + 1.4, rnd.nextDouble() * 6.3,
-          rnd.nextDouble() < .33 ? widget.color : (rnd.nextDouble() < .5 ? kO : Colors.white));
+          rnd.nextDouble() < .33 ? widget.color : (rnd.nextDouble() < .5 ? kO : kInk));
     });
     _c.forward();
   }
@@ -240,7 +248,7 @@ class FHSectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(top: 18, bottom: 10),
         child: Row(children: [
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white, fontFamily: 'Poppins'))),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kInk, fontFamily: 'Poppins'))),
           if (action != null && onAction != null) ... [
             const SizedBox(width: 10),
             Flexible(
@@ -269,9 +277,9 @@ class FHQuickAction extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0x1FFFFFFF),
+            color: kCard,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0x1FFFFFFF)),
+            border: Border.all(color: kLine),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
@@ -280,10 +288,10 @@ class FHQuickAction extends StatelessWidget {
               child: Center(child: Icon(fhIcon(emoji), size: 20, color: color)),
             ),
             const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white, fontFamily: 'Poppins')),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: kInk, fontFamily: 'Poppins')),
             const SizedBox(height: 2),
             Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10.5, color: Color(0x99FFFFFF), height: 1.35, fontFamily: 'Poppins')),
+                style: const TextStyle(fontSize: 10.5, color: kInk3, height: 1.35, fontFamily: 'Poppins')),
           ]),
         ),
       );
@@ -299,13 +307,13 @@ class FHStatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1AFFFFFF))),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1A3B2334))),
         child: Column(children: [
           Text(emoji, style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 4),
           Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: color, fontFamily: 'Poppins')),
           const SizedBox(height: 2),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: kInk3, fontFamily: 'Poppins')),
         ]),
       );
 }
@@ -322,7 +330,7 @@ class FHSeverityBar extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(label, style: const TextStyle(fontSize: 12.5, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+            Text(label, style: const TextStyle(fontSize: 12.5, color: kInk, fontFamily: 'Poppins')),
             Text(trailing ?? '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color, fontFamily: 'Poppins')),
           ]),
           const SizedBox(height: 6),
@@ -331,7 +339,7 @@ class FHSeverityBar extends StatelessWidget {
             child: LinearProgressIndicator(
               minHeight: 8,
               value: value.clamp(0.0, 1.0),
-              backgroundColor: const Color(0x1AFFFFFF),
+              backgroundColor: const Color(0x1A3B2334),
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
@@ -396,7 +404,7 @@ class FHProgressRing extends StatelessWidget {
           child: CircularProgressIndicator(
             value: value.clamp(0.0, 1.0),
             strokeWidth: 12,
-            backgroundColor: const Color(0x1FFFFFFF),
+            backgroundColor: kInk,
             valueColor: AlwaysStoppedAnimation(color),
             strokeCap: StrokeCap.round,
           ),
@@ -406,8 +414,8 @@ class FHProgressRing extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(top, style: TextStyle(fontSize: size < 120 ? 22 : 30, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
-              Text(bottom, style: TextStyle(fontSize: size < 120 ? 9 : 11.5, color: const Color(0xB3FFFFFF), fontFamily: 'Poppins')),
+              Text(top, style: TextStyle(fontSize: size < 120 ? 22 : 30, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
+              Text(bottom, style: TextStyle(fontSize: size < 120 ? 9 : 11.5, color: kInk2, fontFamily: 'Poppins')),
             ]),
           ),
         ),
@@ -432,7 +440,7 @@ class FHWeekStrip extends StatelessWidget {
                 Container(
                   height: 54,
                   alignment: Alignment.bottomCenter,
-                  decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: const Color(0x143B2334), borderRadius: BorderRadius.circular(8)),
                   child: FractionallySizedBox(
                     heightFactor: (painByDay[_key(days[i])] ?? 0) / 10,
                     child: Container(
@@ -444,8 +452,8 @@ class FHWeekStrip extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text('${days[i].day}', style: const TextStyle(fontSize: 9, color: Color(0x99FFFFFF), fontFamily: 'Poppins')),
-                Text(labels[i], style: const TextStyle(fontSize: 9, color: Color(0x66FFFFFF), fontFamily: 'Poppins')),
+                Text('${days[i].day}', style: const TextStyle(fontSize: 9, color: kInk3, fontFamily: 'Poppins')),
+                Text(labels[i], style: const TextStyle(fontSize: 9, color: kInk4, fontFamily: 'Poppins')),
               ]),
             ),
           ),
@@ -469,8 +477,8 @@ class FHButton extends StatelessWidget {
           gradient: LinearGradient(colors: bg != null ? [bg!, bg!] : const [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight),
           boxShadow: [BoxShadow(color: kR.withOpacity(.33), blurRadius: 30, offset: const Offset(0, 10))]),
         child: Center(child: loading
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            : Text(text, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Poppins'))),
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: kInk))
+            : Text(text, style: const TextStyle(color: kInk, fontSize: 16, fontWeight: FontWeight.w600, fontFamily: 'Poppins'))),
       ),
     );
   }
@@ -488,9 +496,9 @@ class FHCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 14),
         padding: padding ?? const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0x24FFFFFF),
+          color: kCard,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0x22FFFFFF)),
+          border: Border.all(color: const Color(0x223B2334)),
           boxShadow: [BoxShadow(color: const Color(0x551A0A26), blurRadius: 40, offset: const Offset(0, 12))]),
         child: child,
       ),
@@ -513,18 +521,18 @@ class _FHInputState extends State<FHInput> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x2EFFFFFF))),
+        color: kCard, borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kInk4)),
       child: TextField(
         controller: widget.controller, obscureText: widget.obscure && !_show, keyboardType: widget.keyboard, onChanged: widget.onChanged,
         maxLines: widget.maxLines,
-        style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
+        style: const TextStyle(color: kInk, fontSize: 15, fontFamily: 'Poppins'),
         decoration: InputDecoration(
-          hintText: widget.hint, hintStyle: const TextStyle(color: Color(0x80FFFFFF)),
+          hintText: widget.hint, hintStyle: const TextStyle(color: kInk3),
           border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           suffixIcon: widget.obscure
               ? IconButton(
-                  icon: Icon(_show ? Icons.visibility_off : Icons.visibility, size: 20, color: const Color(0x80FFFFFF)),
+                  icon: Icon(_show ? Icons.visibility_off : Icons.visibility, size: 20, color: kInk3),
                   onPressed: () => setState(() => _show = !_show))
               : widget.suffix,
         ),
@@ -540,7 +548,7 @@ class FHLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 6),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [Text(text, style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+            children: [Text(text, style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins')),
                 if (trailing != null) trailing!]),
       );
 }
@@ -560,15 +568,15 @@ class YesNo extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             gradient: on ? const LinearGradient(colors: [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
-            border: Border.all(color: on ? Colors.transparent : const Color(0x2EFFFFFF)),
+            border: Border.all(color: on ? Colors.transparent : kInk4),
             color: on ? null : Colors.transparent,
             boxShadow: on ? [BoxShadow(color: kR.withOpacity(.4), blurRadius: 16)] : null),
-          child: Center(child: Text(txt, style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'))),
+          child: Center(child: Text(txt, style: const TextStyle(color: kInk, fontSize: 15, fontFamily: 'Poppins'))),
         ),
       ));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontFamily: 'Poppins'))),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins'))),
       Row(children: [btn(S.t('yes'), 1), const SizedBox(width: 10), btn(S.t('no'), 0)]),
       const SizedBox(height: 14),
     ]);
@@ -583,13 +591,13 @@ class FHSlider extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(padding: const EdgeInsets.only(bottom: 4),
           child: RichText(text: TextSpan(children: [
-            TextSpan(text: '$label: ', style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+            TextSpan(text: '$label: ', style: const TextStyle(fontSize: 13, color: kInk, fontFamily: 'Poppins')),
             TextSpan(text: '${value.round()}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kO, fontFamily: 'Poppins')),
           ]))),
       SliderTheme(
         data: SliderTheme.of(context).copyWith(
-          activeTrackColor: kR, inactiveTrackColor: const Color(0x24FFFFFF),
-          thumbColor: Colors.white, overlayColor: kR.withOpacity(.2), trackHeight: 8,
+          activeTrackColor: kR, inactiveTrackColor: kInk,
+          thumbColor: kInk, overlayColor: kR.withOpacity(.2), trackHeight: 8,
           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14)),
         child: Slider(min: 0, max: 10, divisions: 10, value: value, onChanged: onChanged),
       ),
@@ -608,7 +616,7 @@ class StepBar extends StatelessWidget {
           Expanded(child: AnimatedContainer(duration: const Duration(milliseconds: 500),
             height: 5, decoration: BoxDecoration(borderRadius: BorderRadius.circular(5),
               gradient: i <= step ? const LinearGradient(colors: [kR, kO]) : null,
-              color: i <= step ? null : const Color(0x2EFFFFFF)))),
+              color: i <= step ? null : kInk4))),
         ],
       ]);
 }
@@ -642,9 +650,9 @@ class FHNav extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: const Color(0xD92D1240), borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0x22FFFFFF)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(.6), blurRadius: 40, offset: const Offset(0, 14))]),
+        color: kCard, borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: kLine),
+        boxShadow: [BoxShadow(color: kInk.withOpacity(.12), blurRadius: 30, offset: const Offset(0, 10))]),
       child: Row(children: [
         for (var i = 0; i < items.length; i++)
           Expanded(child: GestureDetector(
@@ -656,10 +664,10 @@ class FHNav extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 gradient: i == selected ? const LinearGradient(colors: [kR, kO], begin: Alignment.topLeft, end: Alignment.bottomRight) : null),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(fhIcon(items[i].$1), size: 21, color: i == selected ? Colors.white : const Color(0x99FFFFFF)),
+                Icon(fhIcon(items[i].$1), size: 21, color: i == selected ? kInk : kInk3),
                 const SizedBox(height: 1),
                 Text(items[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: clinician ? 11 : 9.5, color: i == selected ? Colors.white : const Color(0x99FFFFFF), fontFamily: 'Poppins')),
+                    style: TextStyle(fontSize: clinician ? 11 : 9.5, color: i == selected ? kInk : kInk3, fontFamily: 'Poppins')),
               ]),
             ),
           )),
@@ -676,7 +684,7 @@ class FHAvatar extends StatelessWidget {
         width: size, height: size,
         decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [kR, kO])),
         child: Center(child: Text(((name ?? '?').isEmpty ? '?' : name![0]).toUpperCase(),
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size * .45, fontFamily: 'Poppins'))),
+            style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: size * .45, fontFamily: 'Poppins'))),
       );
 }
 
@@ -686,19 +694,19 @@ class FHSymptom extends StatelessWidget {
   final IconData icon; final String label; final bool on; final VoidCallback onTap; final Color color;
   const FHSymptom({super.key, required this.icon, required this.label, required this.on, required this.onTap, this.color = kR});
   @override
-  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: SizedBox(width: 68, child: Column(children: [
+  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: SizedBox(width: 72, child: Column(children: [
     Stack(clipBehavior: Clip.none, children: [
       Container(width: 54, height: 54,
         decoration: BoxDecoration(shape: BoxShape.circle,
-          color: on ? color.withOpacity(.28) : const Color(0x12FFFFFF),
-          border: Border.all(color: on ? color : const Color(0x2EFFFFFF), width: on ? 2 : 1)),
-        child: Icon(icon, size: 25, color: on ? color : const Color(0xB3FFFFFF))),
+          color: on ? color.withOpacity(.28) : const Color(0x123B2334),
+          border: Border.all(color: on ? color : kInk4, width: on ? 2 : 1)),
+        child: Icon(icon, size: 25, color: on ? color : kInk2)),
       if (on) Positioned(right: -1, bottom: -1, child: CircleAvatar(radius: 9, backgroundColor: color,
-        child: const Icon(Icons.check, size: 12, color: Colors.white))),
+        child: const Icon(Icons.check, size: 12, color: kInk))),
     ]),
     const SizedBox(height: 5),
     Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 10.5, height: 1.15, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+        style: const TextStyle(fontSize: 9.5, height: 1.15, color: kInk, fontFamily: 'Poppins')),
   ])));
 }
 
@@ -715,8 +723,8 @@ class RingGauge extends StatelessWidget {
       Column(mainAxisSize: MainAxisSize.min, children: [
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: pct.toDouble()), duration: const Duration(milliseconds: 900),
-          builder: (_, v, __) => Text('${v.round()}%', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins'))),
-        Text(info.label, style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(.7), fontFamily: 'Poppins')),
+          builder: (_, v, __) => Text('${v.round()}%', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins'))),
+        Text(info.label, style: TextStyle(fontSize: 13, color: kInk.withOpacity(.7), fontFamily: 'Poppins')),
       ]),
     ]));
   }
@@ -728,7 +736,7 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.width / 2 - 10;
-    final bg = Paint()..color = const Color(0x22FFFFFF)..style = PaintingStyle.stroke..strokeWidth = 12;
+    final bg = Paint()..color = const Color(0x223B2334)..style = PaintingStyle.stroke..strokeWidth = 12;
     canvas.drawCircle(c, r, bg);
     final fg = Paint()
       ..color = color..style = PaintingStyle.stroke..strokeWidth = 12..strokeCap = StrokeCap.round
@@ -748,9 +756,9 @@ class FHChips extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final x in items)
           Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0x1AFFFFFF))),
-            child: Text(x, style: const TextStyle(fontSize: 12.5, color: Colors.white, fontFamily: 'Poppins'))),
+            decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0x1A3B2334))),
+            child: Text(x, style: const TextStyle(fontSize: 12.5, color: kInk, fontFamily: 'Poppins'))),
       ]);
 }
 
@@ -759,8 +767,8 @@ class FHPill extends StatelessWidget {
   const FHPill(this.text, {super.key, this.color});
   @override
   Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: const Color(0x22FFFFFF), borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(fontSize: 11, color: color ?? Colors.white70, fontFamily: 'Poppins')));
+      decoration: BoxDecoration(color: const Color(0x223B2334), borderRadius: BorderRadius.circular(12)),
+      child: Text(text, style: TextStyle(fontSize: 11, color: color ?? kInk2, fontFamily: 'Poppins')));
 }
 
 class FHToggle extends StatelessWidget {
@@ -770,10 +778,11 @@ class FHToggle extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(duration: const Duration(milliseconds: 300),
-          width: 52, height: 30, decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: on ? kR : const Color(0x33FFFFFF)),
+          width: 52, height: 30, decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: on ? kR : kInk4),
           child: AnimatedAlign(duration: const Duration(milliseconds: 300), alignment: on ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), width: 24, height: 24,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white))),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white,
+                    boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 2))]))),
         ),
       );
 }
@@ -786,13 +795,13 @@ class FHSelect extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x2EFFFFFF))),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: kInk4)),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: const Color(0xFF241B33),
-        hint: Text(hint ?? '', style: const TextStyle(color: Color(0x80FFFFFF), fontFamily: 'Poppins')),
-        style: const TextStyle(color: Colors.white, fontSize: 15, fontFamily: 'Poppins'),
-        icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70),
+        value: options.contains(value) ? value : null, isExpanded: true, dropdownColor: kInk,
+        hint: Text(hint ?? '', style: const TextStyle(color: kInk3, fontFamily: 'Poppins')),
+        style: const TextStyle(color: kInk, fontSize: 15, fontFamily: 'Poppins'),
+        icon: const Icon(Icons.keyboard_arrow_down, color: kInk2),
         items: [for (final o in options) DropdownMenuItem(value: o, child: Text(o))],
         onChanged: onChanged,
       )),
@@ -804,7 +813,7 @@ class FHSelect extends StatelessWidget {
 class FHLogo extends StatelessWidget {
   final double width;
   const FHLogo({super.key, this.width = 110});
-  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9a5f0"/><stop offset=".55" stop-color="#e87fb0"/><stop offset="1" stop-color="#f5c6a4"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#ffffff14" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
+  static const svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b6fd8"/><stop offset=".55" stop-color="#d4568c"/><stop offset="1" stop-color="#ec9a63"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#3b233414" stroke="url(#g)" stroke-width="2"/><path d="M32 10c4 10 15 15 15 29a15 15 0 0 1-30 0c0-8 4-12 8-16 0 6 3 9 6 9 2-8-2-13 1-22z" fill="url(#g)"/></svg>''';
   @override
   Widget build(BuildContext context) => SvgPicture.string(svg, width: width, height: width);
 }
@@ -854,7 +863,7 @@ class FHSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(width: width == double.infinity ? null : width, height: height,
       margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(24)));
+      decoration: BoxDecoration(color: const Color(0x143B2334), borderRadius: BorderRadius.circular(24)));
 }
 
 /// Simple date formatting matching the web `dt()`.

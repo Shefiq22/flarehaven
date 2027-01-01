@@ -63,8 +63,8 @@ Future<void> maybeShowDailyTip(BuildContext context) async {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A2A52), Color(0xFF2A1F3D)]),
-          border: Border.all(color: const Color(0x26FFFFFF)),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF3E4EE), Color(0xFFF8E9F1)]),
+          border: Border.all(color: const Color(0x263B2334)),
           boxShadow: [BoxShadow(color: kR.withOpacity(.25), blurRadius: 40, offset: const Offset(0, 12))],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -78,7 +78,7 @@ Future<void> maybeShowDailyTip(BuildContext context) async {
             child: Column(children: [
               Container(
                 width: 64, height: 64,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.12), border: Border.all(color: Colors.white.withOpacity(.25))),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: kInk.withOpacity(.12), border: Border.all(color: kInk.withOpacity(.25))),
                 child: Center(child: Text(t.icon, style: const TextStyle(fontSize: 30))),
               ),
               const SizedBox(height: 12),
@@ -88,9 +88,9 @@ Future<void> maybeShowDailyTip(BuildContext context) async {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
             child: Column(children: [
-              Text(t.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white, fontFamily: 'Poppins')),
+              Text(t.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk, fontFamily: 'Poppins')),
               const SizedBox(height: 10),
-              Text(t.body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, height: 1.55, color: Color(0xCCFFFFFF), fontFamily: 'Poppins')),
+              Text(t.body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, height: 1.55, color: kInk, fontFamily: 'Poppins')),
               const SizedBox(height: 20),
               Row(children: [
                 Expanded(child: FHButton('Got it', onTap: () => Navigator.of(context).pop())),
@@ -99,8 +99,8 @@ Future<void> maybeShowDailyTip(BuildContext context) async {
                   onTap: () => SharePlus.instance.share(ShareParams(text:
                       'FlareHaven daily wellness tip:\n\n${t.title}\n${t.body}\n\n— shared from FlareHaven')),
                   child: Container(width: 52, height: 52,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: Colors.white.withOpacity(.10), border: Border.all(color: Colors.white.withOpacity(.22))),
-                    child: const Icon(Icons.share_outlined, color: Colors.white, size: 20)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: kInk.withOpacity(.10), border: Border.all(color: kInk.withOpacity(.22))),
+                    child: const Icon(Icons.share_outlined, color: kInk, size: 20)),
                 ),
               ]),
             ]),
